@@ -1,0 +1,18 @@
+{
+  "name": "mediflow-backend",
+  "version": "1.0.0",
+  "description": "API backend pour MediFlow — connexion MySQL via Vercel Serverless Functions",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vercel dev",
+    "db:init": "node scripts/init-db.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.11.0",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "engines": {
+    "node": ">=18.x"
+  }
+}
