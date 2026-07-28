@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediFlow — Cabinet médical</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F7F8;
+  --surface:#FFFFFF;
+  --surface-alt:#EEF2F4;
+  --ink:#12222E;
+  --ink-soft:#5B6B76;
+  --ink-faint:#93A3AC;
+  --primary:#0F5FA6;
+  --primary-dark:#0B4A82;
+  --primary-pale:#E5EFF8;
+  --mint:#1F9E80;
+  --mint-pale:#E1F5EE;
+  --amber:#B9790A;
+  --amber-pale:#FBF0DD;
+  --red:#C23B3B;
+  --red-pale:#FBEAEA;
+  --line:#DDE4E8;
+  --line-soft:#E9EEF1;
+  --key-bg:#12222E;
+  --key-text:#EEF2F4;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(18,34,46,.06), 0 4px 14px rgba(18,34,46,.05);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'IBM Plex Sans',system-ui,sans-serif;
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+  height:100vh;
+  overflow:hidden;
+}
+h1,h2,h3,.display{font-family:'Space Grotesk',system-ui,sans-serif;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+::selection{background:var(--primary);color:#fff;}
+button{font-family:inherit;}
+input,select,textarea{font-family:inherit;}
+
+/* ===== AUTH SCREEN ===== */
+#authScreen{
+  position:fixed;inset:0;background:linear-gradient(160deg,#0B4A82 0%,#0F5FA6 45%,#12222E 100%);
+  display:flex;align-items:center;justify-content:center;z-index:200;
+  overflow-y:auto;padding:30px 16px;
+}
+#authScreen.hidden{display:none;}
+.auth-card{
+  width:400px;max-width:100%;background:#fff;border-radius:16px;padding:32px 30px;
+  box-shadow:0 30px 80px rgba(0,0,0,.35);
+}
+.auth-logo{display:flex;align-items:center;gap:10px;margin-bottom:22px;}
+.auth-logo-mark{width:36px;height:36px;border-radius:10px;background:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.auth-logo-mark svg{width:20px;height:20px;}
+.auth-logo-text{font-weight:700;font-size:19px;letter-spacing:-.02em;}
+.auth-logo-sub{font-size:11px;color:var(--ink-faint);margin-top:-2px;}
+.auth-title{font-size:20px;font-weight:600;margin-bottom:4px;}
+.auth-desc{font-size:13px;color:var(--ink-soft);margin-bottom:22px;}
+.auth-tabs{display:flex;background:var(--surface-alt);border-radius:9px;padding:3px;margin-bottom:20px;}
+.auth-tab{flex:1;text-align:center;padding:8px 0;font-size:13px;font-weight:600;color:var(--ink-soft);border-radius:7px;cursor:pointer;}
+.auth-tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(18,34,46,.12);}
+.auth-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.auth-field label{font-size:12px;font-weight:600;color:var(--ink-soft);}
+.auth-field input,.auth-field select{
+  height:42px;border-radius:9px;border:1px solid var(--line);padding:0 12px;font-size:14px;outline:none;color:var(--ink);
+}
+.auth-field input:focus,.auth-field select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-pale);}
+.auth-error{
+  background:var(--red-pale);color:var(--red);font-size:12.5px;padding:9px 12px;border-radius:8px;
+  margin-bottom:14px;display:none;
+}
+.auth-error.show{display:block;}
+.auth-submit{
+  width:100%;height:44px;border-radius:9px;border:none;background:var(--primary);color:#fff;
+  font-size:14px;font-weight:600;cursor:pointer;margin-top:4px;
+}
+.auth-submit:hover{background:var(--primary-dark);}
+.auth-foot{font-size:12px;color:var(--ink-faint);text-align:center;margin-top:18px;line-height:1.5;}
+.auth-demo{
+  margin-top:16px;padding:11px 13px;background:var(--primary-pale);border-radius:9px;font-size:11.5px;
+  color:var(--primary-dark);line-height:1.5;
+}
+
+/* layout */
+#app{display:none;height:100vh;width:100vw;}
+#app.visible{display:flex;}
+
+/* sidebar */
+#sidebar{
+  width:236px;flex-shrink:0;
+  background:var(--surface);
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column;
+  padding:18px 14px;
+}
+.logo{
+  display:flex;align-items:center;gap:9px;
+  padding:2px 6px 16px 6px;
+}
+.logo-mark{
+  width:30px;height:30px;border-radius:8px;background:var(--primary);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.logo-mark svg{width:17px;height:17px;}
+.logo-text{font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);}
+.logo-sub{font-size:10.5px;color:var(--ink-faint);margin-top:-2px;}
+
+.pulse-divider{width:100%;height:22px;margin-bottom:12px;opacity:.9;}
+.pulse-divider path{fill:none;stroke:var(--primary);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+.pulse-dot{fill:var(--mint);}
+
+nav{display:flex;flex-direction:column;gap:2px;margin-top:4px;}
+.nav-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 10px;border-radius:8px;cursor:pointer;
+  color:var(--ink-soft);font-weight:500;font-size:13.5px;
+  border:1px solid transparent;
+}
+.nav-item .nl{display:flex;align-items:center;gap:10px;}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;}
+.nav-item:hover{background:var(--surface-alt);color:var(--ink);}
+.nav-item.active{background:var(--primary-pale);color:var(--primary-dark);}
+.nav-key{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-faint);
+  background:var(--surface-alt);border:1px solid var(--line);border-radius:4px;
+  padding:1px 5px;
+}
+.nav-item.active .nav-key{background:#fff;}
+
+.sidebar-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line-soft);}
+.doc-card{display:flex;align-items:center;gap:9px;padding:6px;border-radius:9px;cursor:pointer;}
+.doc-card:hover{background:var(--surface-alt);}
+.doc-avatar{
+  width:32px;height:32px;border-radius:50%;background:var(--primary-dark);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-weight:600;font-size:12.5px;flex-shrink:0;
+}
+.doc-name{font-size:12.5px;font-weight:600;color:var(--ink);}
+.doc-role{font-size:11px;color:var(--ink-faint);}
+.logout-btn{
+  margin-top:8px;width:100%;text-align:left;background:none;border:none;cursor:pointer;
+  font-size:11.5px;color:var(--ink-faint);padding:6px;border-radius:6px;display:flex;align-items:center;gap:6px;
+}
+.logout-btn:hover{background:var(--surface-alt);color:var(--red);}
+.logout-btn svg{width:13px;height:13px;}
+.shortcut-hint{
+  margin-top:6px;font-size:11px;color:var(--ink-faint);
+  display:flex;align-items:center;gap:5px;cursor:pointer;padding:4px 6px;border-radius:6px;
+}
+.shortcut-hint:hover{background:var(--surface-alt);color:var(--ink-soft);}
+
+/* main */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;}
+#topbar{
+  height:58px;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:14px;padding:0 22px;
+}
+.search-wrap{
+  flex:1;max-width:420px;position:relative;
+}
+.search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--ink-faint);}
+#globalSearch{
+  width:100%;height:36px;border-radius:8px;border:1px solid var(--line);
+  background:var(--surface-alt);padding:0 34px;font-size:13px;color:var(--ink);outline:none;
+}
+#globalSearch:focus{border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px var(--primary-pale);}
+.kbd-inline{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-faint);
+  background:#fff;border:1px solid var(--line);border-radius:4px;padding:1px 5px;
+}
+#topbar-right{margin-left:auto;display:flex;align-items:center;gap:16px;}
+.live-clock{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-soft);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--mint);position:relative;}
+.live-dot::after{
+  content:'';position:absolute;inset:0;border-radius:50%;background:var(--mint);
+  animation:livepulse 1.8s ease-out infinite;
+}
+.save-indicator{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-faint);opacity:0;transition:opacity .2s;}
+.save-indicator.show{opacity:1;}
+.save-indicator svg{width:12px;height:12px;color:var(--mint);}
+@keyframes livepulse{0%{transform:scale(1);opacity:.7;}100%{transform:scale(2.6);opacity:0;}}
+.btn{
+  height:34px;padding:0 13px;border-radius:8px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;
+}
+.btn:hover{background:var(--surface-alt);}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn svg{width:14px;height:14px;}
+
+#content{flex:1;overflow-y:auto;padding:26px 30px 60px;}
+.view{display:none;}
+.view.active{display:block;animation:fadein .28s cubic-bezier(.16,1,.3,1);}
+@keyframes fadein{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+.stagger-item{animation:staggerin .32s cubic-bezier(.16,1,.3,1) backwards;}
+@keyframes staggerin{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+.nav-item{transition:background .15s ease,color .15s ease;}
+.row,.trow:not(.head),.consult-card,.btn,.stat-card{transition:background .15s ease,border-color .15s ease,transform .12s ease,box-shadow .15s ease;}
+.stat-card:hover{box-shadow:0 4px 16px rgba(18,34,46,.08);transform:translateY(-1px);}
+.badge{transition:transform .12s ease;}
+#content{scroll-behavior:smooth;}
+
+.view-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px;}
+.view-title{font-size:22px;font-weight:600;letter-spacing:-.01em;}
+.view-desc{font-size:13px;color:var(--ink-soft);margin-top:2px;}
+
+/* stat cards */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px;}
+.stat-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+}
+.stat-label{font-size:12px;color:var(--ink-soft);font-weight:500;display:flex;align-items:center;gap:6px;}
+.stat-label svg{width:13px;height:13px;}
+.stat-value{font-size:28px;font-weight:700;font-family:'Space Grotesk',sans-serif;margin-top:6px;}
+.stat-sub{font-size:11.5px;color:var(--ink-faint);margin-top:3px;}
+
+.dash-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;}
+.panel-title{font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;}
+
+/* list rows */
+.row-list{display:flex;flex-direction:column;}
+.row{
+  display:grid;align-items:center;gap:10px;
+  padding:11px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent;
+}
+.row:hover{background:var(--surface-alt);}
+.row.selected{background:var(--primary-pale);border-color:#C6DCF0;}
+.row + .row{margin-top:1px;}
+.avatar-sm{
+  width:32px;height:32px;border-radius:50%;background:var(--surface-alt);color:var(--ink-soft);
+  display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11.5px;flex-shrink:0;
+  border:1px solid var(--line);
+}
+.rname{font-weight:600;font-size:13.5px;}
+.rsub{font-size:11.5px;color:var(--ink-faint);margin-top:1px;}
+.badge{
+  font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.badge-confirme{background:var(--mint-pale);color:var(--mint);}
+.badge-attente{background:var(--amber-pale);color:var(--amber);}
+.badge-annule{background:var(--red-pale);color:var(--red);}
+.badge-termine{background:var(--surface-alt);color:var(--ink-soft);}
+.empty{
+  text-align:center;padding:40px 20px;color:var(--ink-faint);font-size:13px;
+}
+.empty svg{width:30px;height:30px;margin-bottom:10px;opacity:.5;}
+
+/* toolbar for list views */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.toolbar select,.toolbar input{
+  height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 10px;font-size:12.5px;outline:none;
+}
+.toolbar select:focus,.toolbar input:focus{border-color:var(--primary);}
+.count-pill{
+  font-size:11.5px;color:var(--ink-faint);background:var(--surface-alt);padding:3px 9px;border-radius:20px;margin-left:auto;
+}
+
+/* table for patients */
+.table-wrap{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.trow{
+  display:grid;grid-template-columns:2.2fr 1.3fr 1.3fr 1fr 30px;gap:10px;align-items:center;
+  padding:12px 16px;border-bottom:1px solid var(--line-soft);cursor:pointer;
+}
+.trow.head{
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);font-weight:600;
+  background:var(--surface-alt);cursor:default;
+}
+.trow:not(.head):hover{background:var(--surface-alt);}
+.trow.selected{background:var(--primary-pale);}
+.trow:last-child{border-bottom:none;}
+.pname{font-weight:600;font-size:13px;}
+.pmeta{font-size:11.5px;color:var(--ink-faint);}
+.chevron{width:14px;height:14px;color:var(--ink-faint);}
+
+/* modal */
+.overlay{
+  position:fixed;inset:0;background:rgba(18,34,46,0);display:none;
+  align-items:flex-start;justify-content:center;padding-top:8vh;z-index:50;
+  transition:background .18s ease;
+}
+.overlay.open{display:flex;background:rgba(18,34,46,.42);}
+.modal{
+  width:520px;max-width:92vw;max-height:80vh;overflow-y:auto;background:#fff;border-radius:14px;
+  box-shadow:0 20px 60px rgba(18,34,46,.25);border:1px solid var(--line);
+  animation:modalin .22s cubic-bezier(.16,1,.3,1);
+}
+@keyframes modalin{from{opacity:0;transform:translateY(-8px) scale(.98);}to{opacity:1;transform:none;}}
+.modal-head{
+  padding:16px 20px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;background:#fff;
+}
+.modal-title{font-size:15.5px;font-weight:600;}
+.modal-close{
+  width:26px;height:26px;border-radius:7px;border:none;background:var(--surface-alt);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:var(--ink-soft);
+}
+.modal-body{padding:18px 20px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:11.5px;font-weight:600;color:var(--ink-soft);}
+.field input,.field select,.field textarea{
+  height:36px;border-radius:8px;border:1px solid var(--line);padding:0 10px;font-size:13px;outline:none;color:var(--ink);
+}
+.field textarea{height:64px;padding:8px 10px;resize:vertical;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-pale);}
+.modal-foot{
+  padding:14px 20px;border-top:1px solid var(--line-soft);display:flex;justify-content:space-between;gap:8px;
+  position:sticky;bottom:0;background:#fff;
+}
+
+/* command palette */
+#palette-overlay{position:fixed;inset:0;background:rgba(18,34,46,.35);display:none;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:60;}
+#palette-overlay.open{display:flex;}
+#palette{width:560px;max-width:92vw;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(18,34,46,.3);overflow:hidden;border:1px solid var(--line);}
+#palette-input{
+  width:100%;height:50px;border:none;border-bottom:1px solid var(--line-soft);padding:0 18px;font-size:15px;outline:none;
+}
+#palette-results{max-height:340px;overflow-y:auto;padding:8px;}
+.palette-row{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:8px;cursor:pointer;font-size:13.5px;}
+.palette-row.active{background:var(--primary-pale);}
+.palette-row svg{width:15px;height:15px;color:var(--ink-faint);flex-shrink:0;}
+.palette-row .pr-sub{margin-left:auto;font-size:11px;color:var(--ink-faint);}
+.palette-empty{padding:24px;text-align:center;color:var(--ink-faint);font-size:12.5px;}
+
+/* shortcuts help modal reuse .overlay/.modal */
+.shortcut-grid{display:flex;flex-direction:column;gap:2px;}
+.shortcut-line{display:flex;align-items:center;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--line-soft);}
+.shortcut-line:last-child{border-bottom:none;}
+.shortcut-desc{font-size:13px;color:var(--ink);}
+.keycap{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;color:var(--key-text);
+  background:var(--key-bg);border-radius:5px;padding:3px 7px;box-shadow:0 2px 0 rgba(0,0,0,.25);
+}
+.keycap-group{display:flex;gap:4px;}
+
+/* toast */
+#toast-wrap{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:8px;z-index:80;}
+.toast{
+  background:var(--ink);color:#fff;padding:11px 16px;border-radius:9px;font-size:13px;font-weight:500;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:9px;min-width:220px;
+  animation:toastin .18s ease;
+}
+.toast svg{width:15px;height:15px;flex-shrink:0;}
+.toast.ok svg{color:var(--mint);}
+.toast.warn svg{color:var(--red);}
+@keyframes toastin{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+/* consultation detail card */
+.consult-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:10px;}
+.consult-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.consult-date{font-size:11.5px;color:var(--ink-faint);}
+.consult-field{margin-top:8px;}
+.consult-field .cl{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);font-weight:600;}
+.consult-field .cv{font-size:13px;margin-top:2px;color:var(--ink);}
+
+/* ===== CALENDRIER ===== */
+.cal-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.cal-nav-btn{
+  width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:var(--ink-soft);
+}
+.cal-nav-btn:hover{background:var(--surface-alt);}
+.cal-nav-btn svg{width:15px;height:15px;}
+.cal-weeklabel{font-size:14px;font-weight:600;min-width:200px;text-align:center;}
+.cal-grid{
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  display:grid;grid-template-columns:56px repeat(7,1fr);
+}
+.cal-corner{border-bottom:1px solid var(--line);border-right:1px solid var(--line-soft);background:var(--surface-alt);}
+.cal-daycol-head{
+  padding:10px 6px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line-soft);
+  background:var(--surface-alt);
+}
+.cal-daycol-head:last-child{border-right:none;}
+.cal-daycol-head.today .cal-daynum{background:var(--primary);color:#fff;}
+.cal-dayname{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);font-weight:600;}
+.cal-daynum{
+  font-size:15px;font-weight:600;margin-top:3px;width:26px;height:26px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;
+}
+.cal-hourlabel{
+  font-size:10.5px;color:var(--ink-faint);text-align:right;padding:0 8px;border-right:1px solid var(--line-soft);
+  position:relative;top:-6px;
+}
+.cal-cell{
+  border-bottom:1px solid var(--line-soft);border-right:1px solid var(--line-soft);height:52px;position:relative;cursor:pointer;
+}
+.cal-cell:last-child{border-right:none;}
+.cal-cell:hover{background:var(--primary-pale);}
+.cal-event{
+  position:absolute;left:3px;right:3px;top:2px;bottom:2px;border-radius:6px;padding:4px 6px;overflow:hidden;
+  font-size:10.5px;font-weight:600;cursor:pointer;border-left:3px solid var(--primary);background:var(--primary-pale);
+  color:var(--primary-dark);z-index:2;line-height:1.3;
+}
+.cal-event:hover{filter:brightness(0.97);transform:translateX(1px);}
+.cal-event.st-attente{border-left-color:var(--amber);background:var(--amber-pale);color:var(--amber);}
+.cal-event.st-annule{border-left-color:var(--red);background:var(--red-pale);color:var(--red);text-decoration:line-through;opacity:.7;}
+.cal-event.st-termine{border-left-color:var(--ink-faint);background:var(--surface-alt);color:var(--ink-soft);}
+.cal-event .ce-time{font-weight:700;}
+
+/* ===== FICHE PATIENT ===== */
+.patient-detail-head{display:flex;align-items:flex-start;gap:16px;margin-bottom:22px;}
+.patient-detail-avatar{
+  width:56px;height:56px;border-radius:16px;background:var(--primary-dark);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;flex-shrink:0;
+}
+.patient-detail-name{font-size:22px;font-weight:600;}
+.patient-detail-meta{font-size:13px;color:var(--ink-soft);margin-top:3px;}
+.back-link{
+  display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-soft);cursor:pointer;
+  margin-bottom:14px;padding:5px 4px;
+}
+.back-link:hover{color:var(--primary);}
+.back-link svg{width:14px;height:14px;}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px;}
+.info-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+.info-card .il{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-faint);font-weight:600;}
+.info-card .iv{font-size:13.5px;margin-top:4px;font-weight:500;}
+.timeline{position:relative;padding-left:22px;}
+.timeline::before{content:'';position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line);}
+.timeline-item{position:relative;padding-bottom:20px;}
+.timeline-item::before{
+  content:'';position:absolute;left:-22px;top:4px;width:11px;height:11px;border-radius:50%;
+  background:var(--primary);border:2px solid #fff;box-shadow:0 0 0 2px var(--line);
+}
+.timeline-item.type-rdv::before{background:var(--mint);}
+.timeline-item.type-consult::before{background:var(--primary);}
+.timeline-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+.timeline-date{font-size:11px;color:var(--ink-faint);margin-bottom:4px;}
+.timeline-title{font-size:13.5px;font-weight:600;}
+.timeline-sub{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+
+/* ===== FACTURATION ===== */
+.invoice-row{display:grid;grid-template-columns:32px 1fr auto auto auto;gap:10px;align-items:center;}
+.price-tag{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;}
+.pay-toggle{
+  font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:20px;cursor:pointer;border:none;white-space:nowrap;
+}
+.pay-toggle.paid{background:var(--mint-pale);color:var(--mint);}
+.pay-toggle.unpaid{background:var(--red-pale);color:var(--red);}
+
+/* ===== RAPPELS ===== */
+.reminder-row{display:grid;grid-template-columns:32px 1fr auto auto;gap:10px;align-items:center;}
+.reminder-sent{opacity:.5;}
+.reminder-check{
+  width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:var(--ink-faint);
+}
+.reminder-check.done{background:var(--mint);border-color:var(--mint);color:#fff;}
+.reminder-check svg{width:14px;height:14px;}
+
+/* ===== RECHERCHE AVANCEE ===== */
+.adv-filter-bar{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px;
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+}
+.adv-filter-bar select,.adv-filter-bar input{
+  height:32px;border-radius:7px;border:1px solid var(--line);background:#fff;padding:0 9px;font-size:12px;outline:none;
+}
+.adv-chip{
+  font-size:11px;background:var(--primary-pale);color:var(--primary-dark);padding:3px 9px 3px 10px;border-radius:20px;
+  display:inline-flex;align-items:center;gap:5px;font-weight:500;
+}
+.adv-chip button{background:none;border:none;cursor:pointer;color:var(--primary-dark);display:flex;padding:0;}
+.adv-chip button svg{width:11px;height:11px;}
+.clear-filters{font-size:11.5px;color:var(--ink-faint);cursor:pointer;text-decoration:underline;}
+.clear-filters:hover{color:var(--red);}
+
+.pdf-btn{color:var(--primary);}
+.pdf-btn:hover{background:var(--primary-pale);}
+
+.loading-screen{
+  position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:12px;z-index:150;
+}
+.loading-screen.hidden{display:none;}
+.spinner{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-thumb{background:#D6DDE1;border-radius:20px;border:2px solid var(--bg);}
+::-webkit-scrollbar-track{background:transparent;}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="spinner"></div>
+  <div style="font-size:12.5px;color:var(--ink-faint);">Chargement de MediFlow…</div>
+</div>
+
+<!-- Auth -->
+<div id="authScreen" class="hidden">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 7 4-14 2 7h6"/></svg>
+      </div>
+      <div>
+        <div class="auth-logo-text">MediFlow</div>
+        <div class="auth-logo-sub">Gestion de cabinet médical</div>
+      </div>
+    </div>
+
+    <div class="auth-tabs">
+      <div class="auth-tab active" data-tab="login">Connexion</div>
+      <div class="auth-tab" data-tab="signup">Créer un compte</div>
+    </div>
+
+    <div class="auth-error" id="authError"></div>
+
+    <!-- Login form -->
+    <div id="loginForm">
+      <div class="auth-title">Bon retour</div>
+      <div class="auth-desc">Connectez-vous à votre espace cabinet.</div>
+      <div class="auth-field"><label>Email</label><input type="email" id="loginEmail" placeholder="vous@cabinet.fr" autocomplete="username"></div>
+      <div class="auth-field"><label>Mot de passe</label><input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password"></div>
+      <button class="auth-submit" id="loginSubmit">Se connecter</button>
+    </div>
+
+    <!-- Signup form -->
+    <div id="signupForm" style="display:none;">
+      <div class="auth-title">Créer votre espace</div>
+      <div class="auth-desc">Un compte par cabinet, tout reste stocké ici.</div>
+      <div class="field-row" style="margin-bottom:0;">
+        <div class="auth-field"><label>Prénom</label><input id="signupPrenom" placeholder="Camille"></div>
+        <div class="auth-field"><label>Nom</label><input id="signupNom" placeholder="Bertrand"></div>
+      </div>
+      <div class="auth-field"><label>Email</label><input type="email" id="signupEmail" placeholder="vous@cabinet.fr" autocomplete="username"></div>
+      <div class="auth-field"><label>Mot de passe</label><input type="password" id="signupPassword" placeholder="6 caractères minimum" autocomplete="new-password"></div>
+      <div class="auth-field"><label>Spécialité</label><input id="signupRole" placeholder="Médecine générale"></div>
+      <button class="auth-submit" id="signupSubmit">Créer mon compte</button>
+    </div>
+
+    <div class="auth-demo" id="authModeMsg">💡 Prototype local : vos identifiants et données sont stockés dans votre espace MediFlow (window.storage) et ne quittent pas ce compte.</div>
+  </div>
+</div>
+
+<div id="app">
+  <aside id="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 7 4-14 2 7h6"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">MediFlow</div>
+        <div class="logo-sub" id="cabinetLabel">Cabinet</div>
+      </div>
+    </div>
+
+    <svg class="pulse-divider" viewBox="0 0 210 22" preserveAspectRatio="none">
+      <path d="M0 11 H70 L78 11 L84 2 L92 20 L98 11 L106 11 L112 6 L118 16 L124 11 H210" id="ecgPath"/>
+      <circle class="pulse-dot" cx="0" cy="11" r="2.4" id="ecgDot"/>
+    </svg>
+
+    <nav id="nav">
+      <div class="nav-item active" data-view="dashboard">
+        <span class="nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Tableau de bord</span>
+        <span class="nav-key">1</span>
+      </div>
+      <div class="nav-item" data-view="patients">
+        <span class="nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Patients</span>
+        <span class="nav-key">2</span>
+      </div>
+      <div class="nav-item" data-view="rdv">
+        <span class="nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Rendez-vous</span>
+        <span class="nav-key">3</span>
+      </div>
+      <div class="nav-item" data-view="calendar">
+        <span class="nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>Planning</span>
+        <span class="nav-key">4</span>
+      </div>
+      <div class="nav-item" data-view="consultations">
+        <span class="nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h2"/></svg>Consultations</span>
+        <span class="nav-key">5</span>
+      </div>
+      <div class="nav-item" data-view="billing">
+        <span class="nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Facturation</span>
+        <span class="nav-key">6</span>
+      </div>
+      <div class="nav-item" data-view="reminders">
+        <span class="nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>Rappels</span>
+        <span class="nav-key">7</span>
+      </div>
+      <div class="nav-item" data-view="stats">
+        <span class="nl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 3 5-8"/></svg>Statistiques</span>
+        <span class="nav-key">8</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="doc-card">
+        <div class="doc-avatar" id="userAvatar">--</div>
+        <div>
+          <div class="doc-name" id="userName">—</div>
+          <div class="doc-role" id="userRole">—</div>
+        </div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        Se déconnecter
+      </button>
+      <div class="shortcut-hint" id="openShortcuts">
+        <span class="keycap">?</span> Raccourcis clavier
+      </div>
+    </div>
+  </aside>
+
+  <div id="main">
+    <div id="topbar">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="globalSearch" placeholder="Rechercher un patient, un rendez-vous...">
+        <span class="kbd-inline">/</span>
+      </div>
+      <div id="topbar-right">
+        <div class="save-indicator" id="saveIndicator">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+          <span>Enregistré</span>
+        </div>
+        <div class="live-clock"><span class="live-dot"></span><span id="clockText" class="mono"></span></div>
+        <button class="btn" id="paletteBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M12 9h.01M15 9h.01M9 12h.01M12 12h.01M15 12h.01M9 15h6"/></svg>
+          Commandes <span class="kbd-inline" style="position:static;">⌘K</span>
+        </button>
+        <button class="btn btn-primary" id="quickAddBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          Nouveau
+        </button>
+      </div>
+    </div>
+
+    <div id="content">
+
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="view-head">
+          <div>
+            <div class="view-title" id="dashGreeting">Bonjour</div>
+            <div class="view-desc" id="dashDateLine"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="dash-grid">
+          <div class="panel">
+            <div class="panel-title">Rendez-vous à venir <span class="count-pill" id="upcomingCount"></span></div>
+            <div class="row-list" id="upcomingList"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Activité récente</div>
+            <div class="row-list" id="activityList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PATIENTS -->
+      <section class="view" id="view-patients">
+        <div class="view-head">
+          <div>
+            <div class="view-title">Patients</div>
+            <div class="view-desc">Dossiers du cabinet</div>
+          </div>
+          <button class="btn btn-primary" id="addPatientBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Nouveau patient <span class="kbd-inline" style="position:static;margin-left:2px;">N</span>
+          </button>
+        </div>
+        <div class="toolbar">
+          <input id="patientFilter" placeholder="Filtrer par nom..." style="width:220px;">
+          <span class="count-pill" id="patientCount"></span>
+        </div>
+        <div class="table-wrap">
+          <div class="trow head">
+            <span>Patient</span><span>Téléphone</span><span>Dernière visite</span><span>Statut</span><span></span>
+          </div>
+          <div id="patientTable"></div>
+        </div>
+      </section>
+
+      <!-- RDV -->
+      <section class="view" id="view-rdv">
+        <div class="view-head">
+          <div>
+            <div class="view-title">Rendez-vous</div>
+            <div class="view-desc">Planning du cabinet</div>
+          </div>
+          <button class="btn btn-primary" id="addRdvBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Nouveau rendez-vous <span class="kbd-inline" style="position:static;margin-left:2px;">N</span>
+          </button>
+        </div>
+        <div class="toolbar">
+          <select id="rdvFilter">
+            <option value="tous">Tous les statuts</option>
+            <option value="Confirmé">Confirmé</option>
+            <option value="En attente">En attente</option>
+            <option value="Annulé">Annulé</option>
+            <option value="Terminé">Terminé</option>
+          </select>
+          <span class="count-pill" id="rdvCount"></span>
+        </div>
+        <div class="panel" style="padding:8px;">
+          <div class="row-list" id="rdvList"></div>
+        </div>
+      </section>
+
+      <!-- CALENDRIER -->
+      <section class="view" id="view-calendar">
+        <div class="view-head">
+          <div>
+            <div class="view-title">Planning</div>
+            <div class="view-desc">Vue semaine des rendez-vous</div>
+          </div>
+          <button class="btn btn-primary" id="addRdvFromCalBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Nouveau rendez-vous
+          </button>
+        </div>
+        <div class="cal-toolbar">
+          <button class="cal-nav-btn" id="calPrevBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button class="cal-nav-btn" id="calNextBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+          <div class="cal-weeklabel" id="calWeekLabel"></div>
+          <button class="btn" id="calTodayBtn" style="margin-left:auto;">Aujourd'hui</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </section>
+
+      <!-- CONSULTATIONS -->
+      <section class="view" id="view-consultations">
+        <div class="view-head">
+          <div>
+            <div class="view-title">Consultations</div>
+            <div class="view-desc">Comptes-rendus médicaux</div>
+          </div>
+          <button class="btn btn-primary" id="addConsultBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Nouvelle consultation <span class="kbd-inline" style="position:static;margin-left:2px;">N</span>
+          </button>
+        </div>
+        <div class="adv-filter-bar">
+          <input id="consultFilter" placeholder="Filtrer par patient ou diagnostic..." style="flex:1;min-width:180px;">
+          <select id="consultPeriodFilter">
+            <option value="tous">Toute période</option>
+            <option value="7">7 derniers jours</option>
+            <option value="30">30 derniers jours</option>
+            <option value="90">3 derniers mois</option>
+          </select>
+          <span class="count-pill" id="consultCount"></span>
+        </div>
+        <div id="consultList"></div>
+      </section>
+
+      <!-- FICHE PATIENT DETAILLEE -->
+      <section class="view" id="view-patientDetail">
+        <div class="back-link" id="backToPatients">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          Retour aux patients
+        </div>
+        <div class="patient-detail-head">
+          <div class="patient-detail-avatar" id="pdAvatar">--</div>
+          <div style="flex:1;">
+            <div class="patient-detail-name" id="pdName">—</div>
+            <div class="patient-detail-meta" id="pdMeta">—</div>
+          </div>
+          <button class="btn" id="pdEditBtn">Modifier</button>
+          <button class="btn pdf-btn" id="pdExportBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h2"/></svg>
+            Exporter en PDF
+          </button>
+        </div>
+        <div class="info-grid" id="pdInfoGrid"></div>
+        <div class="panel">
+          <div class="panel-title">Historique complet</div>
+          <div class="timeline" id="pdTimeline"></div>
+        </div>
+      </section>
+
+      <!-- FACTURATION -->
+      <section class="view" id="view-billing">
+        <div class="view-head">
+          <div>
+            <div class="view-title">Facturation</div>
+            <div class="view-desc">Suivi des paiements de consultations</div>
+          </div>
+        </div>
+        <div class="stats-grid" id="billingStats"></div>
+        <div class="adv-filter-bar">
+          <select id="billingFilter">
+            <option value="tous">Tous les paiements</option>
+            <option value="paid">Payés</option>
+            <option value="unpaid">Impayés</option>
+          </select>
+          <span class="count-pill" id="billingCount"></span>
+        </div>
+        <div class="panel" style="padding:8px;">
+          <div class="row-list" id="billingList"></div>
+        </div>
+      </section>
+
+      <!-- RAPPELS -->
+      <section class="view" id="view-reminders">
+        <div class="view-head">
+          <div>
+            <div class="view-title">Rappels de rendez-vous</div>
+            <div class="view-desc">Rendez-vous de demain à confirmer auprès des patients</div>
+          </div>
+        </div>
+        <div class="panel" style="padding:8px;">
+          <div class="row-list" id="reminderList"></div>
+        </div>
+      </section>
+
+      <!-- STATS -->
+      <section class="view" id="view-stats">
+        <div class="view-head">
+          <div>
+            <div class="view-title">Statistiques</div>
+            <div class="view-desc">Vue d'ensemble de l'activité</div>
+          </div>
+        </div>
+        <div class="stats-grid" id="statsGrid2"></div>
+        <div class="dash-grid">
+          <div class="panel">
+            <div class="panel-title">Motifs les plus fréquents</div>
+            <div class="row-list" id="motifStats"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Répartition des statuts de rendez-vous</div>
+            <div class="row-list" id="statutStats"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Generic form modal -->
+<div class="overlay" id="formOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="formTitle">Nouveau</div>
+      <button class="modal-close" id="formCloseBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="formBody"></div>
+    <div class="modal-foot">
+      <button class="btn" id="formDeleteBtn" style="color:var(--red);border-color:#F0C9C9;display:none;">Supprimer</button>
+      <div style="display:flex;gap:8px;margin-left:auto;">
+        <button class="btn" id="formCancelBtn">Annuler <span class="kbd-inline" style="position:static;">Échap</span></button>
+        <button class="btn btn-primary" id="formSaveBtn">Enregistrer <span class="kbd-inline" style="position:static;background:rgba(255,255,255,.15);border-color:transparent;color:#fff;">⌘↵</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Command palette -->
+<div id="palette-overlay">
+  <div id="palette">
+    <input id="palette-input" placeholder="Rechercher un patient, une action, une page...">
+    <div id="palette-results"></div>
+  </div>
+</div>
+
+<!-- Shortcuts help -->
+<div class="overlay" id="shortcutsOverlay">
+  <div class="modal" style="width:460px;">
+    <div class="modal-head">
+      <div class="modal-title">Raccourcis clavier</div>
+      <button class="modal-close" id="shortcutsCloseBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="shortcut-grid" id="shortcutGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   ⚙️ CONNEXION AU BACKEND — SEUL ENDROIT À MODIFIER
+   =========================================================
+   Tant que cette valeur reste vide (''), MediFlow fonctionne
+   en mode 100% local avec window.storage (comme actuellement).
+
+   Une fois ton backend déployé sur Vercel (voir mediflow-backend/README.md),
+   colle son URL ici, par exemple :
+   const API_BASE_URL = 'https://mediflow-backend.vercel.app';
+
+   Le câblage est fait : dès que cette valeur est renseignée, MediFlow
+   utilise l'API (MySQL + JWT) au lieu de window.storage.
+   ========================================================= */
+const API_BASE_URL = '';
+
+/* =========================================================
+   UTILITAIRES
+   ========================================================= */
+let idCounter=1000;
+function uid(){ return 'id'+(Date.now().toString(36))+(idCounter++); }
+function fmtDate(d){
+  const dt = new Date(d+'T00:00:00');
+  return dt.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'short'});
+}
+function fmtDateLong(d){
+  const dt = new Date(d+'T00:00:00');
+  return dt.toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+}
+function todayISO(){
+  const d=new Date();
+  return d.toISOString().slice(0,10);
+}
+function addDays(iso,n){
+  const d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+n);
+  return d.toISOString().slice(0,10);
+}
+function initials(nom,prenom){
+  return ((prenom||' ')[0]+(nom||' ')[0]).toUpperCase();
+}
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+// Hash simple côté client (prototype local — pas destiné à un usage prod réel)
+async function hashPassword(pw){
+  const enc=new TextEncoder().encode('mediflow_salt_'+pw);
+  const buf=await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+const TODAY = todayISO();
+const USE_API = !!API_BASE_URL;
+
+/* =========================================================
+   API — appels au backend MediFlow (Vercel + MySQL + JWT)
+   Actif uniquement si API_BASE_URL est renseigné en haut du fichier.
+   ========================================================= */
+const Api = {
+  token: null, // JWT en mémoire pour la session en cours
+
+  async request(path, opts={}){
+    const headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{});
+    if(this.token) headers['Authorization'] = 'Bearer '+this.token;
+    const res = await fetch(API_BASE_URL+path, Object.assign({}, opts, {headers}));
+    let body = null;
+    try{ body = await res.json(); }catch(e){}
+    if(!res.ok){
+      const msg = (body && body.error) ? body.error : ('Erreur serveur ('+res.status+').');
+      throw new Error(msg);
+    }
+    return body;
+  },
+
+  async signup({email,password,prenom,nom,role}){
+    const r = await this.request('/api/auth/signup', {method:'POST', body:JSON.stringify({email,password,prenom,nom,role})});
+    this.token = r.token;
+    localStorage_setToken(r.token);
+    return r.account;
+  },
+  async login({email,password}){
+    const r = await this.request('/api/auth/login', {method:'POST', body:JSON.stringify({email,password})});
+    this.token = r.token;
+    localStorage_setToken(r.token);
+    return r.account;
+  },
+  logout(){
+    this.token = null;
+    localStorage_setToken(null);
+  },
+
+  getPatients(){ return this.request('/api/patients'); },
+  createPatient(data){ return this.request('/api/patients', {method:'POST', body:JSON.stringify(data)}); },
+  updatePatient(id,data){ return this.request('/api/patients/'+id, {method:'PUT', body:JSON.stringify(data)}); },
+  deletePatient(id){ return this.request('/api/patients/'+id, {method:'DELETE'}); },
+
+  getAppointments(){ return this.request('/api/appointments'); },
+  createAppointment(data){ return this.request('/api/appointments', {method:'POST', body:JSON.stringify(data)}); },
+  updateAppointment(id,data){ return this.request('/api/appointments/'+id, {method:'PUT', body:JSON.stringify(data)}); },
+  deleteAppointment(id){ return this.request('/api/appointments/'+id, {method:'DELETE'}); },
+
+  getConsultations(){ return this.request('/api/consultations'); },
+  createConsultation(data){ return this.request('/api/consultations', {method:'POST', body:JSON.stringify(data)}); },
+  updateConsultation(id,data){ return this.request('/api/consultations/'+id, {method:'PUT', body:JSON.stringify(data)}); },
+  deleteConsultation(id){ return this.request('/api/consultations/'+id, {method:'DELETE'}); }
+};
+
+// Le token JWT + les infos du compte sont gardés en localStorage pour
+// survivre à un refresh de page (uniquement en mode API — le mode local
+// continue d'utiliser window.storage, qui n'a pas cette limite).
+function localStorage_setToken(token){
+  try{
+    if(token) window.localStorage.setItem('mediflow_jwt', token);
+    else window.localStorage.removeItem('mediflow_jwt');
+  }catch(e){}
+}
+function localStorage_getToken(){
+  try{ return window.localStorage.getItem('mediflow_jwt'); }catch(e){ return null; }
+}
+function localStorage_setAccount(account){
+  try{
+    if(account) window.localStorage.setItem('mediflow_account', JSON.stringify(account));
+    else window.localStorage.removeItem('mediflow_account');
+  }catch(e){}
+}
+function localStorage_getAccount(){
+  try{
+    const raw = window.localStorage.getItem('mediflow_account');
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+
+/* =========================================================
+   STORAGE — comptes + données par cabinet
+   En mode API (API_BASE_URL renseigné) : tout passe par le backend MySQL.
+   En mode local (API_BASE_URL vide) : tout reste sur window.storage,
+   comme avant — utile pour tester/démontrer sans backend déployé.
+   ========================================================= */
+const Store = {
+  async getAccounts(){
+    if(USE_API) return []; // non utilisé en mode API (signup/login gèrent les comptes côté serveur)
+    try{
+      const r = await window.storage.get('mediflow:accounts', true);
+      return r ? JSON.parse(r.value) : [];
+    }catch(e){ return []; }
+  },
+  async saveAccounts(list){
+    if(USE_API) return;
+    try{ await window.storage.set('mediflow:accounts', JSON.stringify(list), true); }
+    catch(e){ console.error('Erreur sauvegarde comptes', e); }
+  },
+  async getCabinetData(accountId){
+    if(USE_API){
+      try{
+        const [pats, apps, cons] = await Promise.all([
+          Api.getPatients(), Api.getAppointments(), Api.getConsultations()
+        ]);
+        return {
+          patients: pats.map(apiPatientToLocal),
+          appointments: apps.map(apiAppointmentToLocal),
+          consultations: cons.map(apiConsultationToLocal)
+        };
+      }catch(e){ console.error('Erreur chargement données API', e); return {patients:[],appointments:[],consultations:[]}; }
+    }
+    try{
+      const r = await window.storage.get('mediflow:data:'+accountId, false);
+      return r ? JSON.parse(r.value) : null;
+    }catch(e){ return null; }
+  },
+  async saveCabinetData(accountId, data){
+    // En mode API, chaque mutation est déjà envoyée individuellement (voir saveForm/deleteBtn).
+    // Cette fonction ne sert donc qu'à l'indicateur visuel + au mode local.
+    if(USE_API){ showSaveIndicator(); return; }
+    try{
+      await window.storage.set('mediflow:data:'+accountId, JSON.stringify(data), false);
+      showSaveIndicator();
+    }catch(e){ console.error('Erreur sauvegarde données', e); }
+  },
+  async getSession(){
+    if(USE_API){
+      const token = localStorage_getToken();
+      if(!token) return null;
+      Api.token = token;
+      return {accountId:'api'}; // accountId réel récupéré via /api ensuite ; voir init()
+    }
+    try{
+      const r = await window.storage.get('mediflow:session', false);
+      return r ? JSON.parse(r.value) : null;
+    }catch(e){ return null; }
+  },
+  async saveSession(accountId){
+    if(USE_API) return; // le token JWT fait déjà office de session (voir localStorage_setToken)
+    try{ await window.storage.set('mediflow:session', JSON.stringify({accountId}), false); }
+    catch(e){}
+  },
+  async clearSession(){
+    if(USE_API){ Api.logout(); return; }
+    try{ await window.storage.delete('mediflow:session', false); }
+    catch(e){}
+  }
+};
+
+/* =========================================================
+   Conversion des formats API (snake_case / booléens 0-1 côté MySQL)
+   vers le format local utilisé par le reste de l'app (camelCase / bool JS)
+   ========================================================= */
+function apiPatientToLocal(p){
+  return {
+    id:p.id, nom:p.nom, prenom:p.prenom, naissance:p.naissance, tel:p.tel,
+    email:p.email, secu:p.secu, adresse:p.adresse, allergies:p.allergies,
+    antecedents:p.antecedents, notes:p.notes, derniereVisite:p.derniere_visite
+  };
+}
+function apiAppointmentToLocal(a){
+  return {
+    id:a.id, patientId:a.patient_id, date:a.date, heure:a.heure, motif:a.motif,
+    type:a.type, statut:a.statut, rappelEnvoye:!!a.rappel_envoye
+  };
+}
+function apiConsultationToLocal(c){
+  return {
+    id:c.id, patientId:c.patient_id, date:c.date, motif:c.motif, diagnostic:c.diagnostic,
+    traitement:c.traitement, duree:c.duree, notes:c.notes, tarif:Number(c.tarif), paye:!!c.paye
+  };
+}
+
+let saveTimer=null;
+function showSaveIndicator(){
+  const el=document.getElementById('saveIndicator');
+  el.classList.add('show');
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>el.classList.remove('show'),1600);
+}
+
+/* =========================================================
+   DONNÉES DE DÉMARRAGE (seed) — utilisées à la création d'un compte
+   ========================================================= */
+const FIRST=['Léa','Hugo','Camille','Nathan','Chloé','Louis','Emma','Gabriel','Manon','Adam','Inès','Raphaël','Sarah','Jules','Zoé','Mathis','Alice','Noah','Lina','Théo'];
+const LAST=['Marchand','Petit','Rousseau','Girard','Faure','Blanc','Fontaine','Robin','Barbier','Lambert','Morel','Dumas','Perrin','Roche','Guerin','Muller','Leroy','Fabre','Aubert','Dupuis'];
+const MOTIFS=['Consultation de suivi',"Renouvellement d'ordonnance",'Douleurs abdominales','Bilan sanguin','Vaccination','Certificat médical','Céphalées récurrentes','Contrôle tension artérielle','Suivi diabète','Toux persistante','Douleurs dorsales','Consultation pédiatrique','Suivi grossesse','Bilan annuel','Allergie saisonnière'];
+const ALLERGIES=['Aucune connue','Pénicilline','Pollen','Arachides','Latex','Iode','Acariens','Aucune connue','Aucune connue'];
+
+function seedPatients(){
+  const arr=[];
+  for(let i=0;i<10;i++){
+    const prenom=FIRST[i%FIRST.length], nom=LAST[(i*3)%LAST.length];
+    const age = 4+Math.floor(Math.random()*80);
+    const birthYear = new Date().getFullYear()-age;
+    arr.push({
+      id:uid(), nom, prenom,
+      naissance:`${birthYear}-0${1+(i%9)}-${10+(i%18)}`,
+      tel:`06 ${10+i} ${20+i*3%90} ${30+i*7%90} ${40+i*2%90}`,
+      email:`${prenom.toLowerCase()}.${nom.toLowerCase()}@mail.fr`,
+      secu:`${i%2===0?'1':'2'} ${(birthYear+'').slice(2)} 0${1+(i%9)} 75 ${100+i} 0${i%9}${(i*7)%9} ${i}${i}`,
+      adresse:`${5+i} rue des ${['Lilas','Tilleuls','Peupliers','Erables','Chênes'][i%5]}, 75011 Paris`,
+      allergies:ALLERGIES[i%ALLERGIES.length],
+      antecedents: i%4===0 ? 'Hypertension artérielle traitée' : (i%4===1 ? 'Asthme léger' : 'RAS'),
+      notes:'',
+      derniereVisite: addDays(TODAY, -(i*4+2))
+    });
+  }
+  return arr;
+}
+function seedAppointments(patients){
+  const arr=[]; const statuts=['Confirmé','Confirmé','En attente','Confirmé','Annulé','Terminé'];
+  const types=['Consultation','Téléconsultation','Suivi','Urgence'];
+  for(let i=0;i<16;i++){
+    const p = patients[i%patients.length];
+    const dayOffset = i%3===0 ? -( (i%5)+1 ) : (i%10)-2;
+    arr.push({
+      id:uid(), patientId:p.id,
+      date: addDays(TODAY,dayOffset),
+      heure: `${8+(i%9)}:${i%2===0?'00':'30'}`,
+      motif: MOTIFS[i%MOTIFS.length],
+      type: types[i%types.length],
+      statut: dayOffset<0 ? 'Terminé' : statuts[i%statuts.length],
+      rappelEnvoye:false
+    });
+  }
+  return arr;
+}
+function seedConsultations(patients){
+  const arr=[];
+  const diagnostics=['Rhinopharyngite virale','Lombalgie commune','Gastro-entérite légère','Hypertension stable','Bronchite aiguë','Contrôle post-opératoire RAS','Otite moyenne','Migraine ophtalmique','Suivi diabète type 2 équilibré','Entorse de cheville stade 1'];
+  const traitements=['Paracétamol 1g x3/j, repos','Kinésithérapie 6 séances, anti-inflammatoire','Réhydratation, régime sans résidu 48h','Poursuite du traitement, contrôle dans 3 mois','Antibiothérapie 7 jours, arrêt de travail 3 jours','Aucun traitement nécessaire','Amoxicilline 5 jours','Triptans en cas de crise','Ajustement metformine, contrôle HbA1c dans 3 mois','Attelle, repos 10 jours, antalgiques'];
+  const tarifs=[25,25,50,25,60,25,25,45,25,35];
+  for(let i=0;i<8;i++){
+    const p=patients[(i*2)%patients.length];
+    arr.push({
+      id:uid(), patientId:p.id,
+      date: addDays(TODAY,-(i*5+3)),
+      motif: MOTIFS[(i+2)%MOTIFS.length],
+      diagnostic: diagnostics[i%diagnostics.length],
+      traitement: traitements[i%traitements.length],
+      duree: 15+ (i%3)*10,
+      notes: i%3===0 ? "Patient à revoir si absence d'amélioration sous 5 jours." : '',
+      tarif: tarifs[i%tarifs.length],
+      paye: i%3!==0
+    });
+  }
+  return arr;
+}
+
+/* =========================================================
+   ÉTAT APPLICATIF
+   ========================================================= */
+let patients=[], appointments=[], consultations=[];
+let currentAccount=null;
+
+const state = {
+  view:'dashboard',
+  selectedIndex:{patients:0, rdv:0, consultations:0},
+  filters:{patients:'', rdv:'tous', consultations:'', consultPeriod:'tous', billing:'tous'},
+  formMode:null,
+  formEditId:null,
+  paletteOpen:false,
+  paletteIndex:0,
+  calWeekStart: mondayOf(TODAY),
+  currentPatientId:null,
+  prefilledDate:null,
+  prefilledHeure:null
+};
+
+function mondayOf(iso){
+  const d=new Date(iso+'T00:00:00');
+  const day=d.getDay();
+  const diff = day===0 ? -6 : 1-day;
+  return addDays(iso, diff);
+}
+
+function patientById(id){ return patients.find(p=>p.id===id); }
+
+async function persist(){
+  if(!currentAccount) return;
+  await Store.saveCabinetData(currentAccount.id, {patients, appointments, consultations});
+}
+
+/* =========================================================
+   TOASTS
+   ========================================================= */
+function toast(msg, type){
+  const wrap=document.getElementById('toast-wrap');
+  const el=document.createElement('div');
+  el.className='toast '+(type==='warn'?'warn':'ok');
+  const icon = type==='warn'
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+  el.innerHTML = icon + '<span>'+escapeHtml(msg)+'</span>';
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .2s'; setTimeout(()=>el.remove(),200); }, 2600);
+}
+
+/* =========================================================
+   AUTHENTIFICATION
+   ========================================================= */
+const authScreen=document.getElementById('authScreen');
+const loadingScreen=document.getElementById('loadingScreen');
+const appEl=document.getElementById('app');
+const authError=document.getElementById('authError');
+
+function showAuthError(msg){
+  authError.textContent=msg;
+  authError.classList.add('show');
+}
+function clearAuthError(){
+  authError.classList.remove('show');
+}
+
+document.querySelectorAll('.auth-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    clearAuthError();
+    if(tab.dataset.tab==='login'){
+      document.getElementById('loginForm').style.display='block';
+      document.getElementById('signupForm').style.display='none';
+    } else {
+      document.getElementById('loginForm').style.display='none';
+      document.getElementById('signupForm').style.display='block';
+    }
+  });
+});
+
+document.getElementById('signupSubmit').addEventListener('click', handleSignup);
+document.getElementById('loginSubmit').addEventListener('click', handleLogin);
+[...document.querySelectorAll('#loginForm input')].forEach(inp=>{
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') handleLogin(); });
+});
+[...document.querySelectorAll('#signupForm input')].forEach(inp=>{
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') handleSignup(); });
+});
+
+async function handleSignup(){
+  clearAuthError();
+  const prenom=document.getElementById('signupPrenom').value.trim();
+  const nom=document.getElementById('signupNom').value.trim();
+  const email=document.getElementById('signupEmail').value.trim().toLowerCase();
+  const password=document.getElementById('signupPassword').value;
+  const role=document.getElementById('signupRole').value.trim() || 'Médecine générale';
+
+  if(!prenom || !nom){ showAuthError('Merci de renseigner votre prénom et votre nom.'); return; }
+  if(!email || !email.includes('@')){ showAuthError('Adresse email invalide.'); return; }
+  if(!password || password.length<6){ showAuthError('Le mot de passe doit contenir au moins 6 caractères.'); return; }
+
+  const btn=document.getElementById('signupSubmit');
+  btn.disabled=true; btn.textContent='Création…';
+
+  try{
+    if(USE_API){
+      const account = await Api.signup({email,password,prenom,nom,role});
+      await enterApp(account);
+      toast('Compte créé — bienvenue sur MediFlow.');
+      return;
+    }
+
+    const accounts = await Store.getAccounts();
+    if(accounts.some(a=>a.email===email)){
+      showAuthError('Un compte existe déjà avec cet email.');
+      btn.disabled=false; btn.textContent='Créer mon compte';
+      return;
+    }
+    const passwordHash = await hashPassword(password);
+    const account = {
+      id: uid(),
+      email, passwordHash,
+      prenom, nom, role,
+      createdAt: new Date().toISOString()
+    };
+    accounts.push(account);
+    await Store.saveAccounts(accounts);
+
+    // Données de départ pour ce nouveau cabinet
+    const seedP = seedPatients();
+    const seedA = seedAppointments(seedP);
+    const seedC = seedConsultations(seedP);
+    await Store.saveCabinetData(account.id, {patients:seedP, appointments:seedA, consultations:seedC});
+
+    await Store.saveSession(account.id);
+    await enterApp(account);
+    toast('Compte créé — bienvenue sur MediFlow.');
+  }catch(e){
+    showAuthError(USE_API ? e.message : "Une erreur est survenue. Réessayez.");
+    btn.disabled=false; btn.textContent='Créer mon compte';
+  }
+}
+
+async function handleLogin(){
+  clearAuthError();
+  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  const password=document.getElementById('loginPassword').value;
+  if(!email || !password){ showAuthError('Merci de renseigner votre email et votre mot de passe.'); return; }
+
+  const btn=document.getElementById('loginSubmit');
+  btn.disabled=true; btn.textContent='Connexion…';
+
+  try{
+    if(USE_API){
+      const account = await Api.login({email,password});
+      await enterApp(account);
+      toast('Bon retour, '+account.prenom+' !');
+      return;
+    }
+
+    const accounts = await Store.getAccounts();
+    const account = accounts.find(a=>a.email===email);
+    if(!account){ showAuthError('Aucun compte trouvé pour cet email.'); btn.disabled=false; btn.textContent='Se connecter'; return; }
+    const hash = await hashPassword(password);
+    if(hash!==account.passwordHash){ showAuthError('Mot de passe incorrect.'); btn.disabled=false; btn.textContent='Se connecter'; return; }
+
+    await Store.saveSession(account.id);
+    await enterApp(account);
+    toast('Bon retour, '+account.prenom+' !');
+  }catch(e){
+    showAuthError(USE_API ? e.message : "Une erreur est survenue. Réessayez.");
+    btn.disabled=false; btn.textContent='Se connecter';
+  }
+}
+
+async function enterApp(account){
+  currentAccount=account;
+  if(USE_API) localStorage_setAccount(account);
+  const data = await Store.getCabinetData(account.id);
+  if(data){
+    patients=data.patients||[];
+    appointments=data.appointments||[];
+    consultations=data.consultations||[];
+  } else {
+    patients=seedPatients();
+    appointments=seedAppointments(patients);
+    consultations=seedConsultations(patients);
+    await persist();
+  }
+
+  document.getElementById('userName').textContent = account.prenom+' '+account.nom;
+  document.getElementById('userRole').textContent = account.role;
+  document.getElementById('userAvatar').textContent = initials(account.nom, account.prenom);
+  document.getElementById('cabinetLabel').textContent = 'Cabinet '+account.nom;
+  document.getElementById('dashGreeting').textContent = 'Bonjour, Dr '+account.nom;
+
+  authScreen.classList.add('hidden');
+  appEl.classList.add('visible');
+  setView('dashboard');
+}
+
+document.getElementById('logoutBtn').addEventListener('click', async ()=>{
+  await Store.clearSession();
+  if(USE_API) localStorage_setAccount(null);
+  currentAccount=null;
+  patients=[]; appointments=[]; consultations=[];
+  appEl.classList.remove('visible');
+  authScreen.classList.remove('hidden');
+  document.getElementById('loginEmail').value='';
+  document.getElementById('loginPassword').value='';
+  toast('Vous avez été déconnecté.');
+});
+
+/* =========================================================
+   INIT — vérifier une session existante
+   ========================================================= */
+const authModeMsgEl = document.getElementById('authModeMsg');
+if(authModeMsgEl){
+  authModeMsgEl.textContent = USE_API
+    ? '🔒 Connecté à votre backend MediFlow : vos données sont stockées dans votre base MySQL, en toute sécurité.'
+    : '💡 Prototype local : vos identifiants et données sont stockés dans votre espace MediFlow (window.storage) et ne quittent pas ce compte.';
+}
+
+async function init(){
+  try{
+    if(USE_API){
+      const token = localStorage_getToken();
+      const account = localStorage_getAccount();
+      if(token && account){
+        Api.token = token;
+        await enterApp(account);
+        loadingScreen.classList.add('hidden');
+        return;
+      }
+    } else {
+      const session = await Store.getSession();
+      if(session && session.accountId){
+        const accounts = await Store.getAccounts();
+        const account = accounts.find(a=>a.id===session.accountId);
+        if(account){
+          await enterApp(account);
+          loadingScreen.classList.add('hidden');
+          return;
+        }
+      }
+    }
+  }catch(e){ console.error(e); }
+  loadingScreen.classList.add('hidden');
+  authScreen.classList.remove('hidden');
+}
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+function setView(v){
+  state.view=v;
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active', el.dataset.view===v));
+  render();
+}
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click',()=>setView(el.dataset.view));
+});
+
+/* ---------- Horloge ---------- */
+function tickClock(){
+  const now=new Date();
+  const el=document.getElementById('clockText');
+  el.textContent = now.toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'short'})+' · '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+tickClock(); setInterval(tickClock,1000);
+
+/* ---------- ECG animation ---------- */
+(function animateEcg(){
+  const path=document.getElementById('ecgPath');
+  const dot=document.getElementById('ecgDot');
+  const len=path.getTotalLength();
+  path.style.strokeDasharray=len;
+  path.style.strokeDashoffset=len;
+  let t=0;
+  function frame(){
+    t+=0.006;
+    if(t>1) t=0;
+    const eased = t;
+    path.style.strokeDashoffset = len*(1-eased);
+    const pt = path.getPointAtLength(len*eased);
+    dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* =========================================================
+   RENDU : DASHBOARD
+   ========================================================= */
+function renderDashboard(){
+  document.getElementById('dashDateLine').textContent = 'Nous sommes le '+fmtDateLong(TODAY)+'.';
+
+  const rdvAujourdhui = appointments.filter(a=>a.date===TODAY);
+  const rdvAttente = appointments.filter(a=>a.statut==='En attente');
+  const consultMois = consultations.filter(c=>c.date.slice(0,7)===TODAY.slice(0,7));
+
+  const stats=[
+    {label:'Patients suivis', value:patients.length, sub:'dossiers actifs',
+     icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>'},
+    {label:"RDV aujourd'hui", value:rdvAujourdhui.length, sub:fmtDateLong(TODAY).split(' ').slice(0,2).join(' '),
+     icon:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'},
+    {label:'En attente de confirmation', value:rdvAttente.length, sub:'à traiter',
+     icon:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'},
+    {label:'Consultations ce mois', value:consultMois.length, sub:'comptes-rendus',
+     icon:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'}
+  ];
+  document.getElementById('statsGrid').innerHTML = stats.map(s=>`
+    <div class="stat-card">
+      <div class="stat-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${s.icon}</svg>${s.label}</div>
+      <div class="stat-value">${s.value}</div>
+      <div class="stat-sub">${s.sub}</div>
+    </div>`).join('');
+
+  const upcoming = appointments.filter(a=>a.date>=TODAY && a.statut!=='Annulé').sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure)).slice(0,6);
+  document.getElementById('upcomingCount').textContent = upcoming.length;
+  document.getElementById('upcomingList').innerHTML = upcoming.length ? upcoming.map(a=>{
+    const p=patientById(a.patientId);
+    if(!p) return '';
+    return `<div class="row" style="grid-template-columns:32px 1fr auto;">
+      <div class="avatar-sm">${initials(p.nom,p.prenom)}</div>
+      <div><div class="rname">${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</div><div class="rsub">${escapeHtml(a.motif)} · ${fmtDate(a.date)} à ${a.heure}</div></div>
+      <span class="badge badge-${statutClass(a.statut)}">${a.statut}</span>
+    </div>`;
+  }).join('') : emptyState('Aucun rendez-vous à venir.');
+
+  const activity = [...consultations].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+  document.getElementById('activityList').innerHTML = activity.length ? activity.map(c=>{
+    const p=patientById(c.patientId);
+    if(!p) return '';
+    return `<div class="row" style="grid-template-columns:32px 1fr;">
+      <div class="avatar-sm">${initials(p.nom,p.prenom)}</div>
+      <div><div class="rname">${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</div><div class="rsub">${escapeHtml(c.diagnostic)} · ${fmtDate(c.date)}</div></div>
+    </div>`;
+  }).join('') : emptyState('Aucune activité récente.');
+}
+
+function statutClass(s){
+  return s==='Confirmé'?'confirme':s==='En attente'?'attente':s==='Annulé'?'annule':'termine';
+}
+function emptyState(msg){
+  return `<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg><div>${msg}</div></div>`;
+}
+
+/* =========================================================
+   RENDU : PATIENTS
+   ========================================================= */
+function filteredPatients(){
+  const f=state.filters.patients.toLowerCase();
+  return patients.filter(p=> (p.nom+' '+p.prenom).toLowerCase().includes(f))
+                 .sort((a,b)=>(a.nom+a.prenom).localeCompare(b.nom+b.prenom));
+}
+function renderPatients(){
+  const list=filteredPatients();
+  document.getElementById('patientCount').textContent = list.length+' patient'+(list.length>1?'s':'');
+  if(state.selectedIndex.patients>=list.length) state.selectedIndex.patients=Math.max(0,list.length-1);
+  document.getElementById('patientTable').innerHTML = list.length ? list.map((p,i)=>`
+    <div class="trow stagger-item ${i===state.selectedIndex.patients?'selected':''}" data-id="${p.id}" data-idx="${i}" style="animation-delay:${Math.min(i*18,220)}ms">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="avatar-sm">${initials(p.nom,p.prenom)}</div>
+        <div><div class="pname">${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</div><div class="pmeta">${ageFromNaissance(p.naissance)} ans</div></div>
+      </div>
+      <div class="mono pmeta">${escapeHtml(p.tel)}</div>
+      <div class="pmeta">${fmtDate(p.derniereVisite)}</div>
+      <div><span class="badge badge-${p.allergies==='Aucune connue'?'confirme':'attente'}">${p.allergies==='Aucune connue'?'Sans allergie':'Allergie'}</span></div>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </div>`).join('') : `<div style="padding:10px;">${emptyState('Aucun patient ne correspond à ce filtre.')}</div>`;
+
+  document.querySelectorAll('#patientTable .trow').forEach(el=>{
+    el.addEventListener('click',()=>{ state.selectedIndex.patients=+el.dataset.idx; openPatientDetail(el.dataset.id); });
+  });
+}
+function ageFromNaissance(iso){
+  const d=new Date(iso); const now=new Date();
+  let age=now.getFullYear()-d.getFullYear();
+  if(now.getMonth()<d.getMonth() || (now.getMonth()===d.getMonth() && now.getDate()<d.getDate())) age--;
+  return age;
+}
+
+/* =========================================================
+   RENDU : RDV
+   ========================================================= */
+function filteredAppointments(){
+  let list=[...appointments].sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure));
+  if(state.filters.rdv!=='tous') list=list.filter(a=>a.statut===state.filters.rdv);
+  return list;
+}
+function renderRdv(){
+  const list=filteredAppointments();
+  document.getElementById('rdvCount').textContent = list.length+' rendez-vous';
+  if(state.selectedIndex.rdv>=list.length) state.selectedIndex.rdv=Math.max(0,list.length-1);
+  document.getElementById('rdvList').innerHTML = list.length ? list.map((a,i)=>{
+    const p=patientById(a.patientId);
+    if(!p) return '';
+    return `<div class="row stagger-item ${i===state.selectedIndex.rdv?'selected':''}" data-id="${a.id}" data-idx="${i}" style="grid-template-columns:32px 1fr auto auto;animation-delay:${Math.min(i*18,220)}ms">
+      <div class="avatar-sm">${initials(p.nom,p.prenom)}</div>
+      <div><div class="rname">${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</div><div class="rsub">${escapeHtml(a.motif)} · ${a.type}</div></div>
+      <div class="pmeta mono" style="text-align:right;">${fmtDate(a.date)}<br>${a.heure}</div>
+      <span class="badge badge-${statutClass(a.statut)}">${a.statut}</span>
+    </div>`;
+  }).join('') : `<div style="padding:10px;">${emptyState('Aucun rendez-vous pour ce filtre.')}</div>`;
+
+  document.querySelectorAll('#rdvList .row').forEach(el=>{
+    el.addEventListener('click',()=>{ state.selectedIndex.rdv=+el.dataset.idx; openRdvForm(el.dataset.id); });
+  });
+}
+
+/* =========================================================
+   RENDU : CONSULTATIONS
+   ========================================================= */
+function filteredConsultations(){
+  const f=state.filters.consultations.toLowerCase();
+  let list=[...consultations].sort((a,b)=>b.date.localeCompare(a.date)).filter(c=>{
+    const p=patientById(c.patientId);
+    if(!p) return false;
+    return (p.nom+' '+p.prenom+' '+c.diagnostic).toLowerCase().includes(f);
+  });
+  if(state.filters.consultPeriod!=='tous'){
+    const days=parseInt(state.filters.consultPeriod,10);
+    const cutoff=addDays(TODAY,-days);
+    list=list.filter(c=>c.date>=cutoff);
+  }
+  return list;
+}
+function renderConsultations(){
+  const list=filteredConsultations();
+  document.getElementById('consultCount').textContent = list.length+' consultation'+(list.length>1?'s':'');
+  if(state.selectedIndex.consultations>=list.length) state.selectedIndex.consultations=Math.max(0,list.length-1);
+  document.getElementById('consultList').innerHTML = list.length ? list.map((c,i)=>{
+    const p=patientById(c.patientId);
+    if(!p) return '';
+    return `<div class="consult-card stagger-item ${i===state.selectedIndex.consultations?'selected':''}" data-id="${c.id}" data-idx="${i}" style="cursor:pointer;animation-delay:${Math.min(i*18,220)}ms;${i===state.selectedIndex.consultations?'border-color:#C6DCF0;background:var(--primary-pale);':''}">
+      <div class="consult-top">
+        <div style="display:flex;align-items:center;gap:9px;">
+          <div class="avatar-sm">${initials(p.nom,p.prenom)}</div>
+          <div><div class="rname">${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</div><div class="rsub">${escapeHtml(c.motif)}</div></div>
+        </div>
+        <div class="consult-date mono">${fmtDate(c.date)} · ${c.duree} min</div>
+      </div>
+      <div class="consult-field"><div class="cl">Diagnostic</div><div class="cv">${escapeHtml(c.diagnostic)}</div></div>
+      <div class="consult-field"><div class="cl">Traitement</div><div class="cv">${escapeHtml(c.traitement)}</div></div>
+      ${c.notes?`<div class="consult-field"><div class="cl">Notes</div><div class="cv">${escapeHtml(c.notes)}</div></div>`:''}
+    </div>`;
+  }).join('') : emptyState('Aucune consultation ne correspond.');
+
+  document.querySelectorAll('#consultList .consult-card').forEach(el=>{
+    el.addEventListener('click',()=>{ state.selectedIndex.consultations=+el.dataset.idx; openConsultForm(el.dataset.id); });
+  });
+}
+
+/* =========================================================
+   RENDU : STATS
+   ========================================================= */
+function renderStats(){
+  const stats=[
+    {label:'Total patients', value:patients.length, sub:'dossiers'},
+    {label:'Total rendez-vous', value:appointments.length, sub:'toutes périodes'},
+    {label:'Total consultations', value:consultations.length, sub:'comptes-rendus'},
+    {label:'Taux de confirmation', value:appointments.length ? Math.round(100*appointments.filter(a=>a.statut==='Confirmé'||a.statut==='Terminé').length/appointments.length)+'%' : '—', sub:'des rendez-vous'}
+  ];
+  document.getElementById('statsGrid2').innerHTML = stats.map(s=>`
+    <div class="stat-card"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-sub">${s.sub}</div></div>`).join('');
+
+  const motifCounts={};
+  appointments.forEach(a=>{ motifCounts[a.motif]=(motifCounts[a.motif]||0)+1; });
+  const topMotifs=Object.entries(motifCounts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxM=topMotifs.length?topMotifs[0][1]:1;
+  document.getElementById('motifStats').innerHTML = topMotifs.length ? topMotifs.map(([m,c])=>`
+    <div style="padding:8px 4px;">
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px;"><span>${escapeHtml(m)}</span><span class="mono" style="color:var(--ink-faint);">${c}</span></div>
+      <div style="height:6px;background:var(--surface-alt);border-radius:4px;overflow:hidden;"><div style="height:100%;width:${100*c/maxM}%;background:var(--primary);"></div></div>
+    </div>`).join('') : emptyState('Pas encore de données.');
+
+  const statutCounts={};
+  appointments.forEach(a=>{ statutCounts[a.statut]=(statutCounts[a.statut]||0)+1; });
+  document.getElementById('statutStats').innerHTML = Object.keys(statutCounts).length ? Object.entries(statutCounts).map(([s,c])=>`
+    <div class="row" style="grid-template-columns:1fr auto;cursor:default;">
+      <span class="badge badge-${statutClass(s)}">${s}</span>
+      <span class="mono" style="color:var(--ink-soft);">${c}</span>
+    </div>`).join('') : emptyState('Pas encore de données.');
+}
+
+function render(){
+  if(state.view==='dashboard') renderDashboard();
+  if(state.view==='patients') renderPatients();
+  if(state.view==='rdv') renderRdv();
+  if(state.view==='calendar') renderCalendar();
+  if(state.view==='consultations') renderConsultations();
+  if(state.view==='patientDetail') renderPatientDetail();
+  if(state.view==='billing') renderBilling();
+  if(state.view==='reminders') renderReminders();
+  if(state.view==='stats') renderStats();
+}
+
+/* =========================================================
+   RENDU : CALENDRIER (vue semaine)
+   ========================================================= */
+const CAL_START_HOUR=8, CAL_END_HOUR=19;
+function renderCalendar(){
+  const start=state.calWeekStart;
+  const days=[...Array(7)].map((_,i)=>addDays(start,i));
+  const endLabel = days[6];
+  document.getElementById('calWeekLabel').textContent =
+    new Date(start+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short'})+' — '+
+    new Date(endLabel+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'});
+
+  const dayNames=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  let html = '<div class="cal-corner"></div>';
+  days.forEach((d,i)=>{
+    const isToday = d===TODAY;
+    html += `<div class="cal-daycol-head ${isToday?'today':''}">
+      <div class="cal-dayname">${dayNames[i]}</div>
+      <div class="cal-daynum">${new Date(d+'T00:00:00').getDate()}</div>
+    </div>`;
+  });
+
+  const hours=[]; for(let h=CAL_START_HOUR;h<CAL_END_HOUR;h++) hours.push(h);
+  hours.forEach(h=>{
+    html += `<div class="cal-hourlabel">${h}:00</div>`;
+    days.forEach(d=>{
+      const dayEvents = appointments.filter(a=>a.date===d && parseInt(a.heure.split(':')[0],10)===h);
+      html += `<div class="cal-cell" data-date="${d}" data-hour="${h}">`;
+      dayEvents.forEach(a=>{
+        const p=patientById(a.patientId);
+        if(!p) return;
+        html += `<div class="cal-event st-${statutClass(a.statut)}" data-id="${a.id}">
+          <span class="ce-time">${a.heure}</span> ${escapeHtml(p.prenom)} ${escapeHtml(p.nom[0])}.
+        </div>`;
+      });
+      html += `</div>`;
+    });
+  });
+
+  document.getElementById('calGrid').innerHTML = html;
+
+  document.querySelectorAll('.cal-cell').forEach(cell=>{
+    cell.addEventListener('click',(e)=>{
+      if(e.target.closest('.cal-event')) return;
+      state.prefilledDate = cell.dataset.date;
+      state.prefilledHeure = cell.dataset.hour+':00';
+      openRdvForm(null);
+    });
+  });
+  document.querySelectorAll('.cal-event').forEach(ev=>{
+    ev.addEventListener('click',(e)=>{ e.stopPropagation(); openRdvForm(ev.dataset.id); });
+  });
+}
+document.getElementById('calPrevBtn').addEventListener('click',()=>{ state.calWeekStart=addDays(state.calWeekStart,-7); renderCalendar(); });
+document.getElementById('calNextBtn').addEventListener('click',()=>{ state.calWeekStart=addDays(state.calWeekStart,7); renderCalendar(); });
+document.getElementById('calTodayBtn').addEventListener('click',()=>{ state.calWeekStart=mondayOf(TODAY); renderCalendar(); });
+document.getElementById('addRdvFromCalBtn').addEventListener('click',()=>{ state.prefilledDate=null; state.prefilledHeure=null; openRdvForm(null); });
+
+/* =========================================================
+   RENDU : FICHE PATIENT DETAILLEE
+   ========================================================= */
+function openPatientDetail(id){
+  state.currentPatientId=id;
+  setView('patientDetail');
+}
+function renderPatientDetail(){
+  const p=patientById(state.currentPatientId);
+  if(!p){ setView('patients'); return; }
+  document.getElementById('pdAvatar').textContent = initials(p.nom,p.prenom);
+  document.getElementById('pdName').textContent = p.prenom+' '+p.nom;
+  document.getElementById('pdMeta').textContent = ageFromNaissance(p.naissance)+' ans · '+p.tel;
+
+  document.getElementById('pdInfoGrid').innerHTML = `
+    <div class="info-card"><div class="il">Email</div><div class="iv">${escapeHtml(p.email)||'—'}</div></div>
+    <div class="info-card"><div class="il">Adresse</div><div class="iv">${escapeHtml(p.adresse)||'—'}</div></div>
+    <div class="info-card"><div class="il">N° sécurité sociale</div><div class="iv mono">${escapeHtml(p.secu)||'—'}</div></div>
+    <div class="info-card"><div class="il">Allergies</div><div class="iv">${escapeHtml(p.allergies)}</div></div>
+    <div class="info-card"><div class="il">Antécédents</div><div class="iv">${escapeHtml(p.antecedents)}</div></div>
+    <div class="info-card"><div class="il">Dernière visite</div><div class="iv">${fmtDate(p.derniereVisite)}</div></div>
+  `;
+
+  const rdvItems = appointments.filter(a=>a.patientId===p.id).map(a=>({type:'rdv', date:a.date, data:a}));
+  const consultItems = consultations.filter(c=>c.patientId===p.id).map(c=>({type:'consult', date:c.date, data:c}));
+  const all = [...rdvItems, ...consultItems].sort((a,b)=>b.date.localeCompare(a.date));
+
+  document.getElementById('pdTimeline').innerHTML = all.length ? all.map(item=>{
+    if(item.type==='rdv'){
+      const a=item.data;
+      return `<div class="timeline-item type-rdv">
+        <div class="timeline-card">
+          <div class="timeline-date">${fmtDateLong(a.date)} · ${a.heure}</div>
+          <div class="timeline-title">Rendez-vous — ${escapeHtml(a.motif)}</div>
+          <div class="timeline-sub">${a.type} · <span class="badge badge-${statutClass(a.statut)}" style="margin-left:2px;">${a.statut}</span></div>
+        </div>
+      </div>`;
+    } else {
+      const c=item.data;
+      return `<div class="timeline-item type-consult">
+        <div class="timeline-card">
+          <div class="timeline-date">${fmtDateLong(c.date)} · ${c.duree} min</div>
+          <div class="timeline-title">Consultation — ${escapeHtml(c.diagnostic)}</div>
+          <div class="timeline-sub">${escapeHtml(c.traitement)}</div>
+        </div>
+      </div>`;
+    }
+  }).join('') : emptyState('Aucun historique pour ce patient.');
+}
+document.getElementById('backToPatients').addEventListener('click',()=>setView('patients'));
+document.getElementById('pdEditBtn').addEventListener('click',()=>openPatientForm(state.currentPatientId));
+document.getElementById('pdExportBtn').addEventListener('click',()=>exportPatientPdf(state.currentPatientId));
+
+/* =========================================================
+   EXPORT PDF (impression navigateur)
+   ========================================================= */
+function exportPatientPdf(id){
+  const p=patientById(id);
+  if(!p) return;
+  const rdvItems = appointments.filter(a=>a.patientId===p.id).sort((a,b)=>b.date.localeCompare(a.date));
+  const consultItems = consultations.filter(c=>c.patientId===p.id).sort((a,b)=>b.date.localeCompare(a.date));
+  const win = window.open('', '_blank');
+  if(!win){ toast("Merci d'autoriser les pop-ups pour exporter en PDF.", 'warn'); return; }
+  win.document.write(`
+    <html><head><title>Dossier — ${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</title>
+    <style>
+      body{font-family:'IBM Plex Sans',Arial,sans-serif;color:#12222E;padding:36px;max-width:720px;margin:0 auto;}
+      h1{font-size:22px;margin-bottom:2px;}
+      .meta{color:#5B6B76;font-size:13px;margin-bottom:20px;}
+      h2{font-size:15px;margin-top:26px;border-bottom:1px solid #DDE4E8;padding-bottom:6px;}
+      .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;font-size:13px;margin-top:10px;}
+      .grid div span{display:block;font-size:10.5px;text-transform:uppercase;color:#93A3AC;font-weight:600;}
+      .item{border-bottom:1px solid #E9EEF1;padding:10px 0;font-size:13px;}
+      .item .d{color:#93A3AC;font-size:11px;}
+      @media print{ body{padding:0;} }
+    </style></head><body>
+    <h1>${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</h1>
+    <div class="meta">${ageFromNaissance(p.naissance)} ans · Dossier généré le ${fmtDateLong(TODAY)}</div>
+    <h2>Informations générales</h2>
+    <div class="grid">
+      <div><span>Téléphone</span>${escapeHtml(p.tel)||'—'}</div>
+      <div><span>Email</span>${escapeHtml(p.email)||'—'}</div>
+      <div><span>Adresse</span>${escapeHtml(p.adresse)||'—'}</div>
+      <div><span>N° sécurité sociale</span>${escapeHtml(p.secu)||'—'}</div>
+      <div><span>Allergies</span>${escapeHtml(p.allergies)}</div>
+      <div><span>Antécédents</span>${escapeHtml(p.antecedents)}</div>
+    </div>
+    <h2>Consultations (${consultItems.length})</h2>
+    ${consultItems.map(c=>`<div class="item"><div class="d">${fmtDateLong(c.date)}</div><strong>${escapeHtml(c.diagnostic)}</strong> — ${escapeHtml(c.traitement)}</div>`).join('') || '<p style="color:#93A3AC;font-size:13px;">Aucune consultation enregistrée.</p>'}
+    <h2>Rendez-vous (${rdvItems.length})</h2>
+    ${rdvItems.map(a=>`<div class="item"><div class="d">${fmtDateLong(a.date)} · ${a.heure}</div>${escapeHtml(a.motif)} — ${a.statut}</div>`).join('') || '<p style="color:#93A3AC;font-size:13px;">Aucun rendez-vous enregistré.</p>'}
+    <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
+    </body></html>
+  `);
+  win.document.close();
+}
+function exportConsultPdf(id){
+  const c=consultations.find(x=>x.id===id);
+  if(!c) return;
+  const p=patientById(c.patientId);
+  const win = window.open('', '_blank');
+  if(!win){ toast("Merci d'autoriser les pop-ups pour exporter en PDF.", 'warn'); return; }
+  win.document.write(`
+    <html><head><title>Compte-rendu — ${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</title>
+    <style>
+      body{font-family:'IBM Plex Sans',Arial,sans-serif;color:#12222E;padding:36px;max-width:640px;margin:0 auto;}
+      h1{font-size:19px;margin-bottom:2px;}
+      .meta{color:#5B6B76;font-size:13px;margin-bottom:24px;}
+      .field{margin-bottom:16px;}
+      .field span{display:block;font-size:10.5px;text-transform:uppercase;color:#93A3AC;font-weight:600;margin-bottom:3px;}
+      .field div{font-size:14px;}
+      @media print{ body{padding:0;} }
+    </style></head><body>
+    <h1>Compte-rendu de consultation</h1>
+    <div class="meta">${escapeHtml(p.prenom)} ${escapeHtml(p.nom)} · ${fmtDateLong(c.date)}</div>
+    <div class="field"><span>Motif</span><div>${escapeHtml(c.motif)}</div></div>
+    <div class="field"><span>Diagnostic</span><div>${escapeHtml(c.diagnostic)}</div></div>
+    <div class="field"><span>Traitement</span><div>${escapeHtml(c.traitement)}</div></div>
+    ${c.notes?`<div class="field"><span>Notes</span><div>${escapeHtml(c.notes)}</div></div>`:''}
+    <div class="field"><span>Durée</span><div>${c.duree} minutes</div></div>
+    <script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script>
+    </body></html>
+  `);
+  win.document.close();
+}
+
+/* =========================================================
+   RENDU : FACTURATION
+   ========================================================= */
+function renderBilling(){
+  const mois = consultations.filter(c=>c.date.slice(0,7)===TODAY.slice(0,7));
+  const totalMois = mois.reduce((s,c)=>s+(c.tarif||0),0);
+  const impayes = consultations.filter(c=>!c.paye);
+  const totalImpaye = impayes.reduce((s,c)=>s+(c.tarif||0),0);
+
+  document.getElementById('billingStats').innerHTML = [
+    {label:'Chiffre du mois', value:totalMois+' €', sub:mois.length+' consultation'+(mois.length>1?'s':'')},
+    {label:'Impayés en attente', value:totalImpaye+' €', sub:impayes.length+' facture'+(impayes.length>1?'s':'')},
+    {label:'Total facturé', value:consultations.reduce((s,c)=>s+(c.tarif||0),0)+' €', sub:'toutes périodes'},
+    {label:'Tarif moyen', value:(consultations.length?Math.round(consultations.reduce((s,c)=>s+(c.tarif||0),0)/consultations.length):0)+' €', sub:'par consultation'}
+  ].map(s=>`<div class="stat-card"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-sub">${s.sub}</div></div>`).join('');
+
+  let list=[...consultations].sort((a,b)=>b.date.localeCompare(a.date));
+  if(state.filters.billing==='paid') list=list.filter(c=>c.paye);
+  if(state.filters.billing==='unpaid') list=list.filter(c=>!c.paye);
+  document.getElementById('billingCount').textContent = list.length+' facture'+(list.length>1?'s':'');
+
+  document.getElementById('billingList').innerHTML = list.length ? list.map(c=>{
+    const p=patientById(c.patientId);
+    if(!p) return '';
+    return `<div class="row invoice-row">
+      <div class="avatar-sm">${initials(p.nom,p.prenom)}</div>
+      <div><div class="rname">${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</div><div class="rsub">${escapeHtml(c.diagnostic)} · ${fmtDate(c.date)}</div></div>
+      <div class="price-tag">${c.tarif||0} €</div>
+      <button class="pay-toggle ${c.paye?'paid':'unpaid'}" data-id="${c.id}">${c.paye?'Payé':'Impayé'}</button>
+      <button class="btn" style="height:28px;padding:0 9px;" data-pdf="${c.id}">PDF</button>
+    </div>`;
+  }).join('') : emptyState('Aucune facture pour ce filtre.');
+
+  document.querySelectorAll('.pay-toggle').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const c=consultations.find(x=>x.id===btn.dataset.id);
+      c.paye=!c.paye;
+      renderBilling();
+      await persist();
+      toast(c.paye?'Marqué comme payé.':'Marqué comme impayé.');
+    });
+  });
+  document.querySelectorAll('[data-pdf]').forEach(btn=>{
+    btn.addEventListener('click',()=>exportConsultPdf(btn.dataset.pdf));
+  });
+}
+document.getElementById('billingFilter').addEventListener('change',e=>{ state.filters.billing=e.target.value; renderBilling(); });
+
+/* =========================================================
+   RENDU : RAPPELS
+   ========================================================= */
+function renderReminders(){
+  const tomorrow = addDays(TODAY,1);
+  const list = appointments.filter(a=>a.date===tomorrow && a.statut!=='Annulé').sort((a,b)=>a.heure.localeCompare(b.heure));
+  document.getElementById('reminderList').innerHTML = list.length ? list.map(a=>{
+    const p=patientById(a.patientId);
+    if(!p) return '';
+    return `<div class="row reminder-row ${a.rappelEnvoye?'reminder-sent':''}">
+      <div class="avatar-sm">${initials(p.nom,p.prenom)}</div>
+      <div><div class="rname">${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</div><div class="rsub">${escapeHtml(a.motif)} · demain à ${a.heure} · ${escapeHtml(p.tel)}</div></div>
+      <span class="badge badge-${statutClass(a.statut)}">${a.statut}</span>
+      <button class="reminder-check ${a.rappelEnvoye?'done':''}" data-id="${a.id}" title="Marquer comme rappelé">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+      </button>
+    </div>`;
+  }).join('') : emptyState('Aucun rendez-vous à rappeler pour demain.');
+
+  document.querySelectorAll('.reminder-check').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const a=appointments.find(x=>x.id===btn.dataset.id);
+      a.rappelEnvoye=!a.rappelEnvoye;
+      renderReminders();
+      await persist();
+      toast(a.rappelEnvoye?'Rappel marqué comme envoyé.':'Rappel réinitialisé.');
+    });
+  });
+}
+
+/* =========================================================
+   FORMULAIRES (modal)
+   ========================================================= */
+const overlay=document.getElementById('formOverlay');
+const formBody=document.getElementById('formBody');
+const formTitle=document.getElementById('formTitle');
+const deleteBtn=document.getElementById('formDeleteBtn');
+
+function closeForm(){
+  overlay.classList.remove('open');
+  state.formMode=null; state.formEditId=null;
+  state.prefilledDate=null; state.prefilledHeure=null;
+}
+document.getElementById('formCloseBtn').addEventListener('click',closeForm);
+document.getElementById('formCancelBtn').addEventListener('click',closeForm);
+// NOTE: volontairement PAS de fermeture au clic sur le fond (overlay).
+// Une modal ouverte ne doit se fermer que via la croix, "Annuler", Échap, ou l'enregistrement.
+
+function openPatientForm(id){
+  state.formMode='patient'; state.formEditId=id||null;
+  const p = id ? patientById(id) : null;
+  formTitle.textContent = p ? 'Modifier le patient' : 'Nouveau patient';
+  formBody.innerHTML = `
+    <div class="field-row">
+      <div class="field"><label>Prénom</label><input id="f_prenom" value="${p?escapeHtml(p.prenom):''}"></div>
+      <div class="field"><label>Nom</label><input id="f_nom" value="${p?escapeHtml(p.nom):''}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Date de naissance</label><input type="date" id="f_naissance" value="${p?p.naissance:''}"></div>
+      <div class="field"><label>Téléphone</label><input id="f_tel" value="${p?escapeHtml(p.tel):''}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Email</label><input id="f_email" value="${p?escapeHtml(p.email):''}"></div>
+      <div class="field"><label>N° sécurité sociale</label><input id="f_secu" value="${p?escapeHtml(p.secu):''}"></div>
+    </div>
+    <div class="field" style="margin-bottom:12px;"><label>Adresse</label><input id="f_adresse" value="${p?escapeHtml(p.adresse):''}"></div>
+    <div class="field-row">
+      <div class="field"><label>Allergies</label><input id="f_allergies" value="${p?escapeHtml(p.allergies):'Aucune connue'}"></div>
+      <div class="field"><label>Antécédents</label><input id="f_antecedents" value="${p?escapeHtml(p.antecedents):'RAS'}"></div>
+    </div>
+    <div class="field"><label>Notes complémentaires</label><textarea id="f_notes">${p?escapeHtml(p.notes):''}</textarea></div>
+  `;
+  deleteBtn.style.display = p ? 'inline-flex' : 'none';
+  overlay.classList.add('open');
+  setTimeout(()=>document.getElementById('f_prenom').focus(),50);
+}
+
+function openRdvForm(id){
+  state.formMode='rdv'; state.formEditId=id||null;
+  const a = id ? appointments.find(x=>x.id===id) : null;
+  formTitle.textContent = a ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous';
+  const patientOptions = patients.map(p=>`<option value="${p.id}" ${a&&a.patientId===p.id?'selected':''}>${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</option>`).join('');
+  formBody.innerHTML = `
+    <div class="field" style="margin-bottom:12px;"><label>Patient</label><select id="f_patient">${patientOptions}</select></div>
+    <div class="field-row">
+      <div class="field"><label>Date</label><input type="date" id="f_date" value="${a?a.date:(state.prefilledDate||TODAY)}"></div>
+      <div class="field"><label>Heure</label><input type="time" id="f_heure" value="${a?a.heure:(state.prefilledHeure||'09:00')}"></div>
+    </div>
+    <div class="field" style="margin-bottom:12px;"><label>Motif</label><input id="f_motif" value="${a?escapeHtml(a.motif):''}" placeholder="Ex: Consultation de suivi"></div>
+    <div class="field-row">
+      <div class="field"><label>Type</label>
+        <select id="f_type">
+          ${['Consultation','Téléconsultation','Suivi','Urgence'].map(t=>`<option ${a&&a.type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Statut</label>
+        <select id="f_statut">
+          ${['Confirmé','En attente','Annulé','Terminé'].map(s=>`<option ${a&&a.statut===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+  `;
+  deleteBtn.style.display = a ? 'inline-flex' : 'none';
+  overlay.classList.add('open');
+  setTimeout(()=>document.getElementById('f_patient').focus(),50);
+}
+
+function openConsultForm(id){
+  state.formMode='consultation'; state.formEditId=id||null;
+  const c = id ? consultations.find(x=>x.id===id) : null;
+  formTitle.textContent = c ? 'Modifier la consultation' : 'Nouvelle consultation';
+  const patientOptions = patients.map(p=>`<option value="${p.id}" ${c&&c.patientId===p.id?'selected':''}>${escapeHtml(p.prenom)} ${escapeHtml(p.nom)}</option>`).join('');
+  formBody.innerHTML = `
+    <div class="field" style="margin-bottom:12px;"><label>Patient</label><select id="f_patient">${patientOptions}</select></div>
+    <div class="field-row">
+      <div class="field"><label>Date</label><input type="date" id="f_date" value="${c?c.date:TODAY}"></div>
+      <div class="field"><label>Durée (minutes)</label><input type="number" id="f_duree" value="${c?c.duree:15}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Tarif (€)</label><input type="number" id="f_tarif" value="${c?(c.tarif||25):25}"></div>
+      <div class="field"><label>Paiement</label>
+        <select id="f_paye">
+          <option value="oui" ${c&&c.paye?'selected':''}>Payé</option>
+          <option value="non" ${c&&!c.paye?'selected':''}>Impayé</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:12px;"><label>Motif</label><input id="f_motif" value="${c?escapeHtml(c.motif):''}"></div>
+    <div class="field" style="margin-bottom:12px;"><label>Diagnostic</label><input id="f_diagnostic" value="${c?escapeHtml(c.diagnostic):''}"></div>
+    <div class="field" style="margin-bottom:12px;"><label>Traitement</label><textarea id="f_traitement">${c?escapeHtml(c.traitement):''}</textarea></div>
+    <div class="field"><label>Notes</label><textarea id="f_notes">${c?escapeHtml(c.notes):''}</textarea></div>
+  `;
+  deleteBtn.style.display = c ? 'inline-flex' : 'none';
+  overlay.classList.add('open');
+  setTimeout(()=>document.getElementById('f_patient').focus(),50);
+}
+
+async function saveForm(){
+  if(state.formMode==='patient'){
+    const nomEl=document.getElementById('f_nom');
+    if(!nomEl) return;
+    const data={
+      nom:document.getElementById('f_nom').value.trim()||'Sans nom',
+      prenom:document.getElementById('f_prenom').value.trim()||'Sans prénom',
+      naissance:document.getElementById('f_naissance').value||TODAY,
+      tel:document.getElementById('f_tel').value.trim(),
+      email:document.getElementById('f_email').value.trim(),
+      secu:document.getElementById('f_secu').value.trim(),
+      adresse:document.getElementById('f_adresse').value.trim(),
+      allergies:document.getElementById('f_allergies').value.trim()||'Aucune connue',
+      antecedents:document.getElementById('f_antecedents').value.trim()||'RAS',
+      notes:document.getElementById('f_notes').value.trim()
+    };
+    if(state.formEditId){
+      Object.assign(patientById(state.formEditId), data);
+      if(USE_API){ try{ await Api.updatePatient(state.formEditId, data); }catch(e){ toast(e.message,'warn'); } }
+      toast('Dossier patient mis à jour.');
+    } else {
+      const local = Object.assign({id:uid(), derniereVisite:TODAY}, data);
+      if(USE_API){
+        try{
+          const created = await Api.createPatient(data);
+          local.id = created.id;
+        }catch(e){ toast(e.message,'warn'); }
+      }
+      patients.push(local);
+      toast('Patient ajouté.');
+    }
+  }
+  if(state.formMode==='rdv'){
+    const patEl=document.getElementById('f_patient');
+    if(!patEl) return;
+    const data={
+      patientId:document.getElementById('f_patient').value,
+      date:document.getElementById('f_date').value||TODAY,
+      heure:document.getElementById('f_heure').value||'09:00',
+      motif:document.getElementById('f_motif').value.trim()||'Consultation',
+      type:document.getElementById('f_type').value,
+      statut:document.getElementById('f_statut').value
+    };
+    if(state.formEditId){
+      Object.assign(appointments.find(a=>a.id===state.formEditId), data);
+      if(USE_API){ try{ await Api.updateAppointment(state.formEditId, data); }catch(e){ toast(e.message,'warn'); } }
+      toast('Rendez-vous mis à jour.');
+    } else {
+      const local = Object.assign({id:uid()}, data);
+      if(USE_API){
+        try{
+          const created = await Api.createAppointment(data);
+          local.id = created.id;
+        }catch(e){ toast(e.message,'warn'); }
+      }
+      appointments.push(local);
+      toast('Rendez-vous ajouté.');
+    }
+  }
+  if(state.formMode==='consultation'){
+    const patEl=document.getElementById('f_patient');
+    if(!patEl) return;
+    const data={
+      patientId:document.getElementById('f_patient').value,
+      date:document.getElementById('f_date').value||TODAY,
+      duree:+document.getElementById('f_duree').value||15,
+      motif:document.getElementById('f_motif').value.trim(),
+      diagnostic:document.getElementById('f_diagnostic').value.trim()||'Non renseigné',
+      traitement:document.getElementById('f_traitement').value.trim(),
+      notes:document.getElementById('f_notes').value.trim(),
+      tarif:+document.getElementById('f_tarif').value||0,
+      paye:document.getElementById('f_paye').value==='oui'
+    };
+    if(state.formEditId){
+      Object.assign(consultations.find(c=>c.id===state.formEditId), data);
+      if(USE_API){ try{ await Api.updateConsultation(state.formEditId, data); }catch(e){ toast(e.message,'warn'); } }
+      toast('Consultation mise à jour.');
+    } else {
+      const local = Object.assign({id:uid()}, data);
+      if(USE_API){
+        try{
+          const created = await Api.createConsultation(data);
+          local.id = created.id;
+        }catch(e){ toast(e.message,'warn'); }
+      }
+      consultations.push(local);
+      toast('Consultation enregistrée.');
+    }
+  }
+  closeForm();
+  render();
+  await persist();
+}
+document.getElementById('formSaveBtn').addEventListener('click',saveForm);
+
+deleteBtn.addEventListener('click', async ()=>{
+  if(state.formMode==='patient'){
+    const idx=patients.findIndex(p=>p.id===state.formEditId);
+    if(idx>-1) patients.splice(idx,1);
+    if(USE_API){ try{ await Api.deletePatient(state.formEditId); }catch(e){ toast(e.message,'warn'); } }
+    toast('Patient supprimé.','warn');
+  }
+  if(state.formMode==='rdv'){
+    const idx=appointments.findIndex(a=>a.id===state.formEditId);
+    if(idx>-1) appointments.splice(idx,1);
+    if(USE_API){ try{ await Api.deleteAppointment(state.formEditId); }catch(e){ toast(e.message,'warn'); } }
+    toast('Rendez-vous supprimé.','warn');
+  }
+  if(state.formMode==='consultation'){
+    const idx=consultations.findIndex(c=>c.id===state.formEditId);
+    if(idx>-1) consultations.splice(idx,1);
+    if(USE_API){ try{ await Api.deleteConsultation(state.formEditId); }catch(e){ toast(e.message,'warn'); } }
+    toast('Consultation supprimée.','warn');
+  }
+  closeForm();
+  render();
+  await persist();
+});
+
+document.getElementById('addPatientBtn').addEventListener('click',()=>openPatientForm(null));
+document.getElementById('addRdvBtn').addEventListener('click',()=>openRdvForm(null));
+document.getElementById('addConsultBtn').addEventListener('click',()=>openConsultForm(null));
+document.getElementById('quickAddBtn').addEventListener('click',()=>{
+  if(state.view==='patients') openPatientForm(null);
+  else if(state.view==='rdv') openRdvForm(null);
+  else if(state.view==='consultations') openConsultForm(null);
+  else openPatientForm(null);
+});
+
+/* ---------- Filtres ---------- */
+document.getElementById('patientFilter').addEventListener('input',e=>{ state.filters.patients=e.target.value; state.selectedIndex.patients=0; renderPatients(); });
+document.getElementById('rdvFilter').addEventListener('change',e=>{ state.filters.rdv=e.target.value; state.selectedIndex.rdv=0; renderRdv(); });
+document.getElementById('consultFilter').addEventListener('input',e=>{ state.filters.consultations=e.target.value; state.selectedIndex.consultations=0; renderConsultations(); });
+document.getElementById('consultPeriodFilter').addEventListener('change',e=>{ state.filters.consultPeriod=e.target.value; state.selectedIndex.consultations=0; renderConsultations(); });
+
+/* =========================================================
+   COMMAND PALETTE
+   ========================================================= */
+const paletteOverlay=document.getElementById('palette-overlay');
+const paletteInput=document.getElementById('palette-input');
+const paletteResults=document.getElementById('palette-results');
+
+function buildPaletteItems(query){
+  const q=query.toLowerCase();
+  const items=[];
+  items.push({label:'Tableau de bord', sub:'Page', action:()=>setView('dashboard')});
+  items.push({label:'Patients', sub:'Page', action:()=>setView('patients')});
+  items.push({label:'Rendez-vous', sub:'Page', action:()=>setView('rdv')});
+  items.push({label:'Planning', sub:'Page', action:()=>setView('calendar')});
+  items.push({label:'Consultations', sub:'Page', action:()=>setView('consultations')});
+  items.push({label:'Facturation', sub:'Page', action:()=>setView('billing')});
+  items.push({label:'Rappels', sub:'Page', action:()=>setView('reminders')});
+  items.push({label:'Statistiques', sub:'Page', action:()=>setView('stats')});
+  items.push({label:'Nouveau patient', sub:'Action', action:()=>openPatientForm(null)});
+  items.push({label:'Nouveau rendez-vous', sub:'Action', action:()=>openRdvForm(null)});
+  items.push({label:'Nouvelle consultation', sub:'Action', action:()=>openConsultForm(null)});
+  patients.forEach(p=>items.push({label:p.prenom+' '+p.nom, sub:'Patient', action:()=>openPatientDetail(p.id)}));
+  if(!q) return items.slice(0,8);
+  return items.filter(it=>it.label.toLowerCase().includes(q)).slice(0,8);
+}
+function renderPalette(){
+  const items=buildPaletteItems(paletteInput.value);
+  state.paletteIndex=Math.min(state.paletteIndex,Math.max(0,items.length-1));
+  paletteResults.innerHTML = items.length ? items.map((it,i)=>`
+    <div class="palette-row ${i===state.paletteIndex?'active':''}" data-idx="${i}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      <span>${escapeHtml(it.label)}</span>
+      <span class="pr-sub">${it.sub}</span>
+    </div>`).join('') : '<div class="palette-empty">Aucun résultat.</div>';
+  paletteResults._items=items;
+  document.querySelectorAll('.palette-row').forEach(el=>{
+    el.addEventListener('click',()=>{ items[+el.dataset.idx].action(); closePalette(); });
+  });
+}
+function openPalette(){
+  state.paletteOpen=true; state.paletteIndex=0;
+  paletteOverlay.classList.add('open');
+  paletteInput.value='';
+  renderPalette();
+  setTimeout(()=>paletteInput.focus(),30);
+}
+function closePalette(){
+  state.paletteOpen=false;
+  paletteOverlay.classList.remove('open');
+}
+document.getElementById('paletteBtn').addEventListener('click',openPalette);
+// La palette de commandes, elle, reste fermable au clic extérieur (comportement standard type Spotlight/⌘K)
+paletteOverlay.addEventListener('click',e=>{ if(e.target===paletteOverlay) closePalette(); });
+paletteInput.addEventListener('input',()=>{ state.paletteIndex=0; renderPalette(); });
+
+/* =========================================================
+   RACCOURCIS CLAVIER
+   ========================================================= */
+const shortcutsOverlay=document.getElementById('shortcutsOverlay');
+const SHORTCUTS=[
+  ['Ouvrir la palette de commandes','⌘K / Ctrl K'],
+  ['Rechercher','/'],
+  ['Aller au tableau de bord','1'],
+  ['Aller aux patients','2'],
+  ['Aller aux rendez-vous','3'],
+  ['Aller au planning','4'],
+  ['Aller aux consultations','5'],
+  ['Aller à la facturation','6'],
+  ['Aller aux rappels','7'],
+  ['Aller aux statistiques','8'],
+  ['Créer un nouvel élément','N'],
+  ['Naviguer dans une liste','↑ / ↓'],
+  ["Ouvrir l'élément sélectionné",'Entrée'],
+  ["Supprimer l'élément sélectionné",'Suppr'],
+  ['Enregistrer le formulaire','⌘Entrée'],
+  ['Fermer une fenêtre','Échap'],
+  ['Afficher cette aide','?']
+];
+document.getElementById('shortcutGrid').innerHTML = SHORTCUTS.map(([d,k])=>`
+  <div class="shortcut-line"><span class="shortcut-desc">${d}</span><span class="keycap-group">${k.split(' / ').map(x=>'<span class="keycap">'+x+'</span>').join('<span style="align-self:center;color:var(--ink-faint);font-size:11px;">ou</span>')}</span></div>
+`).join('');
+document.getElementById('openShortcuts').addEventListener('click',()=>shortcutsOverlay.classList.add('open'));
+document.getElementById('shortcutsCloseBtn').addEventListener('click',()=>shortcutsOverlay.classList.remove('open'));
+// Aide raccourcis : fermeture au clic extérieur conservée (fenêtre d'aide, pas un formulaire de saisie)
+shortcutsOverlay.addEventListener('click',e=>{ if(e.target===shortcutsOverlay) shortcutsOverlay.classList.remove('open'); });
+
+document.getElementById('globalSearch').addEventListener('input',e=>{
+  const q=e.target.value;
+  if(state.view==='patients'){ document.getElementById('patientFilter').value=q; state.filters.patients=q; renderPatients(); }
+  else if(state.view==='consultations'){ document.getElementById('consultFilter').value=q; state.filters.consultations=q; renderConsultations(); }
+});
+
+function isTyping(){
+  const ae=document.activeElement;
+  return ae && (ae.tagName==='INPUT' || ae.tagName==='TEXTAREA' || ae.tagName==='SELECT');
+}
+
+function currentListMeta(){
+  if(state.view==='patients') return {list:filteredPatients(), idxKey:'patients', open:p=>openPatientForm(p.id)};
+  if(state.view==='rdv') return {list:filteredAppointments(), idxKey:'rdv', open:a=>openRdvForm(a.id)};
+  if(state.view==='consultations') return {list:filteredConsultations(), idxKey:'consultations', open:c=>openConsultForm(c.id)};
+  return null;
+}
+
+document.addEventListener('keydown', async (e)=>{
+  if(!appEl.classList.contains('visible')) return; // pas de raccourcis avant connexion
+
+  const cmd = e.metaKey || e.ctrlKey;
+
+  if(cmd && e.key.toLowerCase()==='k'){ e.preventDefault(); state.paletteOpen?closePalette():openPalette(); return; }
+
+  if(state.paletteOpen){
+    const items=paletteResults._items||[];
+    if(e.key==='Escape'){ e.preventDefault(); closePalette(); }
+    else if(e.key==='ArrowDown'){ e.preventDefault(); state.paletteIndex=Math.min(items.length-1,state.paletteIndex+1); renderPalette(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); state.paletteIndex=Math.max(0,state.paletteIndex-1); renderPalette(); }
+    else if(e.key==='Enter'){ e.preventDefault(); if(items[state.paletteIndex]){ items[state.paletteIndex].action(); closePalette(); } }
+    return;
+  }
+
+  if(overlay.classList.contains('open')){
+    if(e.key==='Escape'){ e.preventDefault(); closeForm(); }
+    else if(cmd && e.key==='Enter'){ e.preventDefault(); await saveForm(); }
+    return;
+  }
+
+  if(shortcutsOverlay.classList.contains('open')){
+    if(e.key==='Escape' || e.key==='?'){ shortcutsOverlay.classList.remove('open'); }
+    return;
+  }
+
+  if(isTyping()){
+    if(e.key==='Escape') document.activeElement.blur();
+    return;
+  }
+
+  if(e.key==='/'){ e.preventDefault(); document.getElementById('globalSearch').focus(); return; }
+  if(e.key==='?'){ e.preventDefault(); shortcutsOverlay.classList.add('open'); return; }
+  if(['1','2','3','4','5','6','7','8'].includes(e.key)){
+    const map={1:'dashboard',2:'patients',3:'rdv',4:'calendar',5:'consultations',6:'billing',7:'reminders',8:'stats'};
+    setView(map[e.key]); return;
+  }
+  if(e.key.toLowerCase()==='n'){
+    e.preventDefault();
+    if(state.view==='patients') openPatientForm(null);
+    else if(state.view==='rdv') openRdvForm(null);
+    else if(state.view==='consultations') openConsultForm(null);
+    else openPatientForm(null);
+    return;
+  }
+
+  const meta=currentListMeta();
+  if(meta){
+    if(e.key==='ArrowDown'){ e.preventDefault(); state.selectedIndex[meta.idxKey]=Math.min(meta.list.length-1, state.selectedIndex[meta.idxKey]+1); render(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); state.selectedIndex[meta.idxKey]=Math.max(0, state.selectedIndex[meta.idxKey]-1); render(); }
+    else if(e.key==='Enter'){ e.preventDefault(); const item=meta.list[state.selectedIndex[meta.idxKey]]; if(item) meta.open(item); }
+    else if(e.key==='Delete' || e.key==='Backspace'){
+      e.preventDefault();
+      const item=meta.list[state.selectedIndex[meta.idxKey]];
+      if(item && confirm('Supprimer cet élément ?')){
+        if(state.view==='patients'){
+          const i=patients.findIndex(p=>p.id===item.id); patients.splice(i,1);
+          if(USE_API){ try{ await Api.deletePatient(item.id); }catch(e){ toast(e.message,'warn'); } }
+          toast('Patient supprimé.','warn');
+        }
+        if(state.view==='rdv'){
+          const i=appointments.findIndex(a=>a.id===item.id); appointments.splice(i,1);
+          if(USE_API){ try{ await Api.deleteAppointment(item.id); }catch(e){ toast(e.message,'warn'); } }
+          toast('Rendez-vous supprimé.','warn');
+        }
+        if(state.view==='consultations'){
+          const i=consultations.findIndex(c=>c.id===item.id); consultations.splice(i,1);
+          if(USE_API){ try{ await Api.deleteConsultation(item.id); }catch(e){ toast(e.message,'warn'); } }
+          toast('Consultation supprimée.','warn');
+        }
+        render();
+        await persist();
+      }
+    }
+  }
+});
+
+/* ---------- Démarrage ---------- */
+init();
+})();
+</script>
+</body>
+</html>

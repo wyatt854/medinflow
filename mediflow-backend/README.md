@@ -27,15 +27,15 @@ Tout se configure dans **un seul fichier** : `.env`
 cp .env.example .env
 ```
 
-Puis ouvre `.env` et remplis :
+Puis ouvre `.env` et remplis avec TES identifiants (le `.env.example` fourni ne contient que des placeholders génériques, à toi de les remplacer) :
 
 ```
-DB_HOST=128.79.86.198
-DB_PORT=20000
+DB_HOST=ton-hote-mysql
+DB_PORT=3306                  <- ou le port de ton hébergeur si différent
 DB_USER=mediflow_app          <- ou root si tu n'as pas créé d'utilisateur dédié
 DB_PASSWORD=ton-mot-de-passe
 DB_NAME=mediflow
-JWT_SECRET=une-valeur-aleatoire-longue
+JWT_SECRET=une-valeur-aleatoire-longue   <- génère-la avec: openssl rand -hex 32
 ```
 
 Aucun autre fichier du projet ne contient d'identifiant en dur — tout passe par ces variables.
